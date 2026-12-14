@@ -3,174 +3,125 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Where we walked — Sriram Kothandaraman</title>
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin>
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.6.2/dist/maplibre-gl.css">
 <style>
 *{box-sizing:border-box}
-body{margin:0;color:#121212;font:13px 'SFMono-Regular',Consolas,monospace}
-button,a{color:inherit;font:inherit;cursor:pointer}
-button{background:white;border:1px solid;padding:11px 14px;border-radius:6px}
+body{margin:0;color:#141414;font:13px "SFMono-Regular",Consolas,monospace}
+header,nav,button,aside{display:flex;align-items:center;gap:12px}
+header{height:76px;padding:0 3vw;border-bottom:1px solid;justify-content:space-between}
+a{color:inherit}
+header a{text-decoration:none}
+h1{font:700 27px Arial;letter-spacing:-1.4px;margin:0}
+button{font:inherit;background:white;border:1px solid #171717;border-radius:24px;cursor:pointer;padding:10px 16px;gap:7px;justify-content:center;color:inherit}
 button:hover{background:#eee}
-header,.bar,.row,nav{display:flex;align-items:center;justify-content:space-between;gap:10px}
-header{padding:14px 3vw;border-bottom:1px solid}
-header a{text-decoration:none;font-weight:bold}
-main{display:grid;grid-template-columns:clamp(345px,28vw,440px) 1fr;height:calc(100dvh - 70px)}
-aside{padding:32px 26px;overflow:auto;border-right:1px solid}
-h1,h2,strong{font-family:Arial,sans-serif;letter-spacing:-.055em}
-h1{font-size:clamp(32px,2.65vw,43px);margin:0 0 12px}
-p{line-height:1.65;color:#555}
-small,.tag{font-size:11px;letter-spacing:.07em;text-transform:uppercase}
-.tag{border:1px solid;padding:4px 7px;border-radius:4px}
-.stats{display:flex;border-block:1px solid;padding:18px 0;margin:24px 0;gap:20%}
-strong{font-size:32px;display:block}
-.row{width:100%;border:0;border-bottom:1px solid #ddd;border-radius:0;text-align:left;padding:16px 4px}
-.row span{flex:1;overflow-wrap:anywhere}
-.row b{display:block;font:600 15px Arial;margin-bottom:5px}
-.row[aria-pressed=true]{background:#f2f2f2;box-shadow:inset 3px 0 var(--ink)}
-.row svg{flex:none}
-.primary{background:#111;color:white;border-color:black}
-.primary:hover{background:#333}
-section{position:relative;isolation:isolate}
-#map{height:100%;background:#eee}
-.leaflet-tile-pane{filter:grayscale(1) contrast(1.55) brightness(.96)}
-nav{position:absolute;top:18px;left:18px;z-index:500;gap:0;box-shadow:0 2px 6px #0002;border-radius:6px}
-nav button{border-radius:0}
-nav button:first-child{border-radius:6px 0 0 6px}
-nav button:last-child{border-radius:0 6px 6px 0}
-nav button+button{border-left:0}
-.pin{border-radius:50%;color:white;text-align:center;font:bold 13px/26px monospace;border:2px solid white;box-shadow:0 0 0 1px black,0 2px 5px #0004}
-dialog{max-width:min(420px,94vw);padding:24px;border:1px solid;border-radius:10px}
-dialog::backdrop{background:#0006}
-#remove{margin-top:14px}
-@media(max-width:720px){
-main{display:flex;flex-direction:column;height:auto}
-section{order:-1;height:52dvh;border-bottom:1px solid}
-aside{padding:20px;border:0}
-header{font-size:11px}
-nav{top:10px;left:10px}
-nav button{padding:9px}
+button[aria-pressed=true]{background:#151515;color:white}
+#map{height:calc(100dvh - 76px);background:#f6f6f3}
+aside{position:absolute;top:100px;left:24px;background:white;border:1px solid;padding:18px 20px;border-radius:12px;display:block;box-shadow:0 3px 12px #0001;z-index:600}
+small{font:11px monospace;letter-spacing:1.3px;text-transform:uppercase}
+h2{margin:7px 0 14px;letter-spacing:-1px;font: bold 23px Arial}
+aside button{padding:7px 11px;font-size:12px}
+i{display:inline-block;width:38px;height:8px;border-radius:6px;background:linear-gradient(90deg,#008352,#3aca39,#ffe000);vertical-align:middle;margin-right:8px}
+.pin{padding:0;border:0;background:transparent!important;width:32px;height:38px;filter:drop-shadow(0 2px 2px #0003)}
+.pin:hover svg,.pin:focus svg{scale:1.15}
+.pin span{position:absolute;left:34px;white-space:nowrap;color:#111;font:bold 13px Arial;text-shadow:0 0 4px white,0 0 4px white,1px 1px white,-1px -1px white}
+.pin.left span{left:auto;right:34px}
+.pin.compact span{display:none}
+.maplibregl-popup-content{padding:16px 23px 14px 16px;border:1px solid;border-radius:10px;font:14px/1.5 Arial}
+.maplibregl-popup-content b{display:block;font-size:16px}
+.maplibregl-popup-close-button{padding:5px}
+@media(max-width:730px){
+header{height:62px;padding:0 12px;gap:4px}
+header a{font-size:0}header a:before{content:'←';font-size:19px}
+h1{font-size:20px;letter-spacing:-1px}
+nav{gap:5px}
+nav button{padding:8px;font-size:11px}
+#map{height:calc(100dvh - 62px)}
+aside{top:74px;left:10px;padding:10px 12px}
+aside small{font-size:9px}h2{display:none}
+aside nav{margin-top:8px}
+.pin span{font-size:11px}
 }
 </style>
-<header><a href="/">← sriramkj.com</a><button class="primary" id="add">＋ Import GPX</button></header>
-<main>
-<aside>
-<h1>Where we walked</h1>
-<div class="bar"><span id="place">San Francisco, CA</span><span class="tag" id="mode">Sample walks</span></div>
-<div class="stats"><div><small>Distance</small><strong id="miles"></strong></div><div><small>Walks</small><strong id="count"></strong></div></div>
-<div class="bar"><small>Walk journal</small><button id="all">Show all ↗</button></div>
-<div id="list"></div>
-<button hidden id="remove">Delete selected walk</button>
-<p id="status" role="status">Explore these sample routes or import a walk from Strava. Your walks stay in this browser.</p>
-</aside>
-<section><div id="map" aria-label="Walking routes"></div><nav><button id="sf">San Francisco</button><button id="world">World</button></nav></section>
-</main>
-<dialog id="importer"><div class="bar"><h2>Import from Strava</h2><button aria-label="Close" id="closeDialog">×</button></div>
-<p>On the <a href="https://www.strava.com/athlete/training" target="_blank" rel="noopener">Strava website ↗</a>, open one of your activities. Choose <b>… → Export GPX</b>, then select the downloaded file here. You can import several at once.</p>
-<p>Routes are stored only in this browser on this device. Keep the original files as a backup. Map tiles are requested from OpenStreetMap for the areas you view.</p>
-<input type="file" id="files" multiple accept=".gpx" hidden><button class="primary" id="choose">Choose GPX files</button></dialog>
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin></script>
+<header><a href="/" aria-label="Home">← sriramkj.com</a><h1>Where we walked</h1>
+<nav><button id="places" aria-pressed="true">Places</button><button id="reset">Fit route</button></nav></header>
+<div id="map" aria-label="San Francisco walking map"></div>
+<aside><small><i></i>San Francisco</small><h2>Polk St & Hayes Valley</h2><nav><button id="polk">Polk St</button><button id="hayes">Hayes Valley</button></nav></aside>
+<script src="https://unpkg.com/maplibre-gl@5.6.2/dist/maplibre-gl.js"></script>
 <script>
 const $=id=>document.getElementById(id)
-const samples=[
- ['The Embarcadero',[[37.7955,-122.3934],[37.7997,-122.3975],[37.8025,-122.4014],[37.8059,-122.4054],[37.8082,-122.4102],[37.8085,-122.414],[37.8076,-122.4205],[37.806,-122.421],[37.8054,-122.425]]],
- ['Golden Gate Park',[[37.7715,-122.4545],[37.7726,-122.46],[37.7715,-122.469],[37.7722,-122.473],[37.7704,-122.481],[37.771,-122.485],[37.769,-122.49],[37.7694,-122.495],[37.7672,-122.505],[37.7665,-122.51]]],
- ['Mission to Dolores',[[37.765,-122.4195],[37.751,-122.4182],[37.7501,-122.4181],[37.7497,-122.4268],[37.7595,-122.4277],[37.7597,-122.4244],[37.7652,-122.425]]],
- ['Marina Green',[[37.804,-122.431],[37.8046,-122.432],[37.804,-122.441],[37.8036,-122.446],[37.8045,-122.451],[37.8046,-122.458],[37.807,-122.466],[37.808,-122.471]]],
- ['Hayes Valley',[[37.776,-122.424],[37.7768,-122.4242],[37.775,-122.438],[37.779,-122.4388],[37.7805,-122.427],[37.7775,-122.4264]]]
-].map(([name,path])=>({name,segments:[path]}))
-const colors=['#f04b22','#165bff','#bc269b','#008960','#813df4']
-const map=L.map('map',{zoomControl:false,minZoom:2,zoomSnap:0.25,worldCopyJump:true})
-L.control.zoom({position:'bottomright'}).addTo(map)
-L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(map)
-const layer=L.featureGroup().addTo(map), key='wherewewalked.v1'
-let saved=[],selected=-1
-try{saved=JSON.parse(localStorage.getItem(key)||'[]')}catch{$('status').textContent='Browser storage unavailable.'}
-function thumb(points,color){
- const bounds=L.latLngBounds(points), origin=bounds.getSouthWest()
- const scale=38/Math.max(.00001,bounds.getNorth()-origin.lat,bounds.getEast()-origin.lng)
- const coords=points.filter((_,i)=>i%Math.ceil(points.length/100)===0||i===points.length-1).map(([y,x])=>[6+(x-origin.lng)*scale,44-(y-origin.lat)*scale].join(','))
- return '<svg width="50" height="50" aria-hidden="true"><polyline points="'+coords.join(' ')+'" fill="none" stroke="'+color+'" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg>'
-}
-function draw(index=-1){
- selected=index
- layer.clearLayers()
- $('list').replaceChildren()
- const walks=saved.length?saved:samples
- let total=0
- walks.forEach(({name,segments,date},i)=>{
-  const color=colors[i%colors.length],points=segments.flat()
-  let distance=0
-  for(const line of segments)for(let j=1;j<line.length;j++)distance+=map.distance(line[j-1],line[j])/1609.344
-  total+=distance
-  const row=document.createElement('button')
-  row.className='row'
-  row.style.setProperty('--ink',color)
-  row.setAttribute('aria-pressed',i===index)
-  row.innerHTML=thumb(points,color)+'<span><b></b><small></small></span>↗'
-  row.querySelector('b').textContent=(i+1)+'. '+name
-  row.querySelector('small').textContent=distance.toFixed(2)+' mi'+(date?' · '+date:'')
-  row.onclick=()=>{draw(i===selected?-1:i);if(innerWidth<=720)scrollTo(0,0)}
-  $('list').append(row)
-  if(index>=0&&i!==index)return
-  L.polyline(segments,{color:'white',weight:8}).addTo(layer)
-  L.polyline(segments,{color,weight:5}).on('click',()=>draw(i)).addTo(layer)
-  const icon=L.divIcon({className:'',html:'<div class="pin" style="background:'+color+'">'+(i+1)+'</div>',iconSize:[30,30]})
-  const label=document.createElement('span')
-  label.textContent=name
-  L.marker(points[0],{icon}).bindTooltip(label).on('click',()=>draw(i)).addTo(layer)
- })
- $('miles').textContent=total.toFixed(1)+' mi'
- $('count').textContent=walks.length
- $('place').textContent=saved.length?'My walks':'San Francisco, CA'
- $('mode').textContent=saved.length?'This browser':'Sample walks'
- $('remove').hidden=!saved.length||index<0
- map.fitBounds(layer.getBounds(),{padding:[28,65],maxZoom:16,animate:false})
-}
-$('all').onclick=()=>draw()
-$('sf').onclick=()=>map.setView([37.773,-122.438],12)
-$('world').onclick=()=>map.setView([20,0],2)
-$('add').onclick=()=>$('importer').showModal()
-$('closeDialog').onclick=()=>$('importer').close()
-$('choose').onclick=()=>$('files').click()
-function save(next){
- try{localStorage.setItem(key,JSON.stringify(next))}
- catch{$('status').textContent='Could not save. Check browser storage space and permissions.';return false}
- saved=next
- draw()
- return true
-}
-$('remove').onclick=()=>{
- if(confirm('Remove this walk from this browser?')&&save(saved.filter((_,i)=>i!==selected)))$('status').textContent=saved.length?'Walk removed.':'No saved walks. Showing samples.'
-}
-async function parse(file){
- if(file.size>25000000)throw Error()
- const xml=new DOMParser().parseFromString(await file.text(),'application/xml')
- if(xml.querySelector('parsererror'))throw Error()
- const segments=Array.from(xml.querySelectorAll('trkseg, rte'),seg=>Array.from(seg.querySelectorAll('trkpt,rtept'),point=>{
-  const [lat,lng]=['lat','lon'].map(k=>Number(point.getAttribute(k)?.trim()||NaN))
-  if(!(Math.abs(lat)<=90&&Math.abs(lng)<=180))throw Error()
-  return [lat,lng]
- })).filter(line=>line.length>1)
- if(!segments.length)throw Error()
- const name=xml.querySelector('trk > name,rte > name')?.textContent||file.name.replace(/\.gpx$/i,'')
- const time=xml.querySelector('trkpt time,rtept time')?.textContent||''
- return {name,segments,date:time.slice(0,10)}
-}
-$('files').onchange=async e=>{
- $('importer').close()
- $('add').disabled=true
- const next=[...saved],before=next.length
- let failed=0,duplicates=0
- for(const file of e.target.files){
-  try{
-   const walk=await parse(file)
-   if(next.some(w=>w.date===walk.date&&JSON.stringify(w.segments)===JSON.stringify(walk.segments)))duplicates++
-   else next.unshift(walk)
-  }catch{failed++}
+// DataSF street centerlines, Beach to Hayes to Fillmore
+const line=[[-122.423845,37.806222],[-122.420687,37.790578],[-122.418043,37.777512],[-122.431199,37.775834]]
+const stops=[
+ [-122.42295,37.80587,'Ghirardelli Square','A former chocolate factory with a courtyard overlooking the bay.'],
+ [-122.41872,37.80212,'Lombard Street','The famous switchbacks between Hyde and Leavenworth.'],
+ [-122.42090,37.80391,'Francisco Park','Bay views from the hillside above a former reservoir.',1],
+ [-122.41339,37.79823,'Ina Coolbrith Park','A tiny hillside retreat with a downtown skyline view.',1],
+ [-122.41165,37.79462,'Cable Car Museum','See the winding machinery that powers the cable cars.'],
+ [-122.42786,37.79146,'Lafayette Park','Hilltop paths and a green break from Pacific Heights.'],
+ [-122.42092,37.79097,'Swan Oyster Depot','A family-run seafood counter on Polk Street.',1],
+ [-122.42158,37.78782,'The Regency Ballroom','A historic concert hall on Van Ness Avenue.',1],
+ [-122.41412,37.78391,'Tenderloin Museum','Local voices and neighborhood history at Eddy and Leavenworth.'],
+ [-122.41926,37.77929,'City Hall','The Beaux-Arts dome at Civic Center.'],
+ [-122.41599,37.78031,'Asian Art Museum','Galleries facing Civic Center Plaza.',1],
+ [-122.42093,37.77854,'War Memorial Opera House','Home of San Francisco Opera and San Francisco Ballet.',1],
+ [-122.42444,37.77623,'Patricia’s Green','A pocket park with rotating public art in Hayes Valley.'],
+ [-122.42527,37.77348,'Page & Laguna Mini Park','A small neighborhood stop near Hayes Valley.',1],
+ [-122.43279,37.77622,'Painted Ladies','The Victorian houses across Steiner from Alamo Square.']
+]
+const narrow=()=>innerWidth<731
+const padding=()=>({top:narrow()?120:68,bottom:67,left:narrow()?42:Math.min(300,innerWidth*.3),right:narrow()?42:155})
+const bounds=[[-122.431199,37.775834],[-122.418043,37.806222]]
+let visible=true
+async function start(){
+ const gl=maplibregl
+ const style=await fetch('https://tiles.openfreemap.org/styles/positron').then(r=>r.json())
+ const palette={background:'#fff',park:'#e5eee6',water:'#c9dfe8',building:'#ececea',highway_minor:'#a0a09d',highway_major_casing:'#787877',highway_major_inner:'#fff',highway_major_subtle:'#888',highway_motorway_inner:'#aaa'}
+ for(const l of style.layers){
+  l.paint??={}
+  if(palette[l.id])l.paint[l.type+'-color']=palette[l.id]
+  if(l.type==='symbol')Object.assign(l.paint,{'text-color':'#373737','text-halo-color':'white','text-halo-width':1.4})
  }
- e.target.value=''
- $('add').disabled=false
- if(next.length===before||save(next))$('status').textContent=(next.length-before)+' added · '+duplicates+' duplicates · '+failed+' unreadable or over 25 MB. Saved walks stay in this browser.'
+ const map=new gl.Map({container:'map',style,bounds,fitBoundsOptions:{padding:padding()},pixelRatio:Math.min(devicePixelRatio,2),maxZoom:19,attributionControl:false})
+ map.addControl(new gl.AttributionControl({compact:true,customAttribution:'<a href="https://data.sfgov.org/d/3psu-pn9h">DataSF</a>'}))
+ map.addControl(new gl.NavigationControl({showCompass:false}),'bottom-right')
+ map.on('load',()=>{
+  map.addSource('walk',{type:'geojson',lineMetrics:true,data:{type:'Feature',properties:{},geometry:{type:'LineString',coordinates:line}}})
+  for(const [id,width,paint] of [['halo',12,{'line-color':'white'}],['edge',9,{'line-color':'#326429'}],['route',7,{'line-gradient':['interpolate',['linear'],['line-progress'],0,'#008655',.45,'#21ce49',.8,'#c9ee03',1,'#ffda00']}]])
+   map.addLayer({id,type:'line',source:'walk',layout:{'line-cap':'round','line-join':'round'},paint:{'line-width':width,...paint}})
+ })
+ const pins=stops.map(([x,y,name,description,detail])=>{
+  const el=document.createElement('button')
+  el.className='pin'
+  el.setAttribute('aria-label',name)
+  el.innerHTML='<svg width="30" height="36" viewBox="0 0 30 36"><path fill="'+(detail?'#fff':'#141414')+'" stroke="'+(detail?'#111':'#fff')+'" stroke-width="1.6" d="M15 35Q1 22 1 15a14 14 0 1 1 28 0Q29 22 15 35Z"/><circle cx="15" cy="15" r="5" fill="'+(detail?'#111':'#e3ff51')+'"/></svg><span>'+name+'</span>'
+  new gl.Marker({element:el,anchor:'bottom'}).setLngLat([x,y]).addTo(map)
+  el.onclick=()=>new gl.Popup({offset:34,maxWidth:'235px'}).setLngLat([x,y]).setHTML('<b>'+name+'</b>'+description).addTo(map)
+  return {el,detail,x,y,name}
+ })
+ function layout(){
+  const boxes=[]
+  for(const {el,x,y,name,detail} of [...pins].sort((a,b)=>(a.detail||0)-(b.detail||0))){
+   const p=map.project([x,y]),w=name.length*(narrow()?6:7)+10
+   const left=x < -122.41804-(y-37.77751)*.2
+   el.classList.toggle('left',left)
+   const clash=(a,b)=>boxes.some(([l,r,t])=>Math.abs(p.y-t)<38&&r>a&&l<b)
+   const hide=!visible||(detail&&map.getZoom()<15.2)||clash(p.x-15,p.x+15)
+   el.style.display=hide?'none':'flex'
+   if(hide||p.x<0||p.x>innerWidth)continue
+   let a=p.x-17-(left?w:0),b=p.x+17+(left?0:w)
+   const compact=a<0||b>innerWidth||clash(a,b)
+   el.classList.toggle('compact',compact)
+   boxes.push(compact?[p.x-17,p.x+17,p.y]:[a,b,p.y])
+  }
+ }
+ map.on('moveend',layout)
+ map.on('resize',layout)
+ layout()
+ $('places').onclick=()=>{visible=!visible;$('places').setAttribute('aria-pressed',visible);layout()}
+ $('reset').onclick=()=>map.fitBounds(bounds,{padding:padding(),duration:550})
+ $('polk').onclick=()=>map.easeTo({center:[-122.4207,37.791],zoom:15.6})
+ $('hayes').onclick=()=>map.easeTo({center:[-122.425,37.7766],zoom:15.7})
 }
-draw()
+start().catch(()=>{$('map').innerHTML='<p>Map unavailable. Enable WebGL and reload this page.</p>'})
 </script>
 </html>
