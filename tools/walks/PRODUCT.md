@@ -1,0 +1,20 @@
+# Where we walked
+
+My wife and I want to remember places we explored together and share what we love about discovering cities on foot. The map opens in San Francisco. Vancouver is the next city. Walking every street is a playful ambition. Avoid completion targets and pressure to explore residential areas.
+
+## One shared journal
+
+Keep the map full-screen, monochrome and easy to explore. Green and yellow lines record walks. Nearby landmarks are suggestions, not claims of a visit. Visitors can see every published route and memory. Add cities when there is a story to tell.
+
+## Add a milestone
+
+1. Update your checkout of Personalwebsite from main. Run `node tools/walks/local.mjs` from the repository root. Open http://127.0.0.1:4781/ on that computer. Stop with Ctrl+C.
+2. Select San Francisco or Vancouver and choose Manage walks. Import a GPX to make a local draft, or draw a walk directly. Click each turn, then Review. Pick a name and optionally add a memory. Avoid precise home locations, personal timestamps and details you would not put in a public repository.
+3. Copy the updated record and use the GitHub link to replace public/wherewewalked/walks.json. Check the diff before committing. For a contribution, choose a new branch and open a pull request. The owner reviews and merges it. Refresh the checkout after merging. GitHub Pages publishes the same file the local editor reads.
+4. Keep original files outside the repository. Private drafts live in browser storage on this computer only. Older drafts on the website origin need to be reimported from the original files. Map providers receive requests for the viewed area. No Strava account is connected.
+
+## What counts as new
+
+Check the entire track against the union of earlier paths in either direction. Sample every 8 meters and allow 18 meters for sidewalk and GPS variation. A cumulative 25 meters of new ground qualifies, or 90 percent of a shorter walk. This estimate may miss closely spaced paths or count GPS drift. Run `node tools/walks/test.mjs` to check the rules.
+
+Never publish an imported GPS file automatically. A private draft records the milestone immediately. Publish only a personally drawn route and memory you have reviewed. No private records, keys or authorization live on GitHub Pages.

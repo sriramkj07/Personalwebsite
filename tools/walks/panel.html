@@ -1,0 +1,14 @@
+<div id="tools" hidden><span id="hint"></span> <button id="undo">Undo</button> <button id="done">Review</button> <button id="cancel">Close</button></div>
+<div id="editor">
+<section><b>Record a street</b><p>Trace the blocks we walked. Only include places we’re happy to share publicly.</p><button id="trace">Draw on map</button>
+<div id="review" hidden>
+<input id="title" placeholder="Street or walk name" maxlength="100" aria-label="Walk name">
+<input id="memory" placeholder="A memory from this walk (optional)" maxlength="350" aria-label="Memory">
+<button id="again">Keep drawing</button>
+<p>Copy the updated record, then replace the contents of walks.json in GitHub and commit. The coordinates and note will be public, including in version history. Both views update after deployment.</p>
+<button id="copy">Copy updated record</button>
+<a target="_blank" rel="noopener" href="https://github.com/sriramkj07/Personalwebsite/edit/main/public/wherewewalked/walks.json">Edit on GitHub ↗</a>
+<p id="result" role="status"></p></div></section>
+<section><b>Local journal drafts</b>
+<p>On the Strava website, open a walk and choose … → Export GPX. Import it here to compare with the shared map. New routes become private drafts. Already covered walks are skipped. Only hand-drawn lines can be shared. Automatic Strava sync is off.</p>
+<input type="file" id="files" multiple accept=".gpx" hidden><button id="add">Import GPX</button><p id="status" role="status"></p><div id="privateList"></div></section></div>
