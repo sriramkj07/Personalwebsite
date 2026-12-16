@@ -20,7 +20,7 @@ aside{position:absolute;top:100px;left:24px;background:white;border:1px solid;pa
 small{font:11px monospace;letter-spacing:1.3px;text-transform:uppercase}
 h2{margin:7px 0 14px;letter-spacing:-1px;font: bold 23px Arial}
 aside button{padding:7px 11px;font-size:12px}
-i{display:inline-block;width:38px;height:8px;border-radius:6px;background:linear-gradient(90deg,#008352,#3aca39,#ffe000);vertical-align:middle;margin-right:8px}
+i{display:inline-block;width:38px;height:8px;border-radius:6px;background:linear-gradient(#1D428A 25%,#FFC72C 25% 75%,#1D428A 75%);vertical-align:middle;margin-right:8px}
 .pin{padding:0;border:0;background:transparent!important;width:32px;height:38px;filter:drop-shadow(0 2px 2px #0003)}
 .pin:hover svg,.pin:focus svg{scale:1.15}
 .pin span{position:absolute;left:34px;white-space:nowrap;color:#111;font:bold 13px Arial;text-shadow:0 0 4px white,0 0 4px white,1px 1px white,-1px -1px white}
@@ -62,31 +62,40 @@ header>*{pointer-events:auto}
 header h1,header a{background:white;border-radius:30px;padding:10px 16px;box-shadow:0 1px 8px #0001}
 aside{top:84px;max-height:calc(100dvh - 145px);overflow:auto}
 select{font:600 17px Arial;padding:4px 15px 4px 2px;border:0;background:#fff;color:#151515;cursor:pointer}
-#area{font:12px monospace;max-width:230px;margin-top:8px}
-#area button{display:inline-block;padding:6px 10px;margin-right:4px}
 #journal{margin-top:8px}
 @media(max-width:730px){
  header{padding:0 7px}header h1,header a{padding:7px}header h1{font-size:17px}
  aside{top:58px;padding:8px 10px;max-height:55vh}
  select{font-size:14px;padding-right:2px}
- #area{display:none}
  #journal{font-size:11px;padding:6px}
  summary{margin-top:6px}
 }
+
+#places,.close{width:40px;height:40px;padding:0;border-radius:50%}
+.close{float:right;margin:0;width:34px;height:34px;border-color:#ccc}
+.story{max-width:260px;font:17px/1.4 Georgia,serif}
+.homes{margin:16px 0 6px;border-top:1px solid #ddd;padding-top:13px;font:11px monospace;text-transform:uppercase;letter-spacing:1px}
+#towns{font:14px/1.75 Arial}
+#towns button{display:inline;padding:0;border:0;font:inherit;text-decoration:underline;text-decoration-color:#ccc;text-underline-offset:3px}
+#towns button:hover{color:#1D428A;background:none;text-decoration-color:currentColor}
+#entries button{text-align:left;border-radius:10px}
+@media(min-width:731px){header h1{position:absolute;left:50%;transform:translateX(-50%)}}
+@media(max-width:730px){#places{width:34px;height:34px}.story{font-size:16px;max-width:236px}aside{max-height:calc(100dvh - 125px)}}
 </style>
 <header><a href="/" aria-label="Home">← sriramkj.com</a><h1>Where we walked</h1>
-<nav><button id="places" aria-pressed="true">Places</button><button id="reset">Recenter</button></nav></header>
-<div id="map" aria-label="San Francisco walking map"></div>
+<nav><button id="places" aria-pressed="true" aria-label="Landmarks" title="Landmarks"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7"><path d="M2 9h20L12 3 2 9Zm3 3v6m5-6v6m4-6v6m5-6v6M2 21h20"/></svg></button><button id="reset">Recenter</button></nav></header>
+<div id="map" aria-label="Where we walked"></div>
 
 <aside><i></i><select id="city" aria-label="City"><option>San Francisco</option><option>Vancouver</option><option>World</option></select>
-<div id="area"><button id="polk">Polk St</button><button id="hayes">Hayes Valley</button></div>
 <details id="story"><summary>Our story</summary><div class="story">
-<p>My wife and I love getting to know a city on foot. We start downtown, pick a street, and see where it takes us.</p>
-<p>In San Francisco, we like to imagine walking every street someday. We’re in no hurry. We made this map so that years from now we can look back at the places we discovered together.</p>
+<p>My wife and I have a weakness for the long way home. At this rate, we may yet walk every street in San Francisco.</p>
+<p>We keep this map for the day one of us asks, “Do you remember where we walked?”</p>
+<div class="homes">Places we’ve called home</div>
+<div id="towns"></div>
 </div></details>
 <button disabled id="journal">Walk journal</button></aside>
-<dialog id="book"><button style="float:right" onclick="this.closest('dialog').close()">Close</button>
-<h2>Our walks</h2><small>Published · shared with visitors</small>
+<dialog id="book"><button class="close" aria-label="Close journal" onclick="this.closest('dialog').close()"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 4l12 12M16 4 4 16"/></svg></button>
+<h2>Our walks</h2>
 <div id="entries"></div>
 </dialog>
 <script src="https://unpkg.com/maplibre-gl@5.6.2/dist/maplibre-gl.js"></script>
@@ -94,6 +103,7 @@ select{font:600 17px Arial;padding:4px 15px 4px 2px;border:0;background:#fff;col
 const $=id=>document.getElementById(id)
 // DataSF street centerlines, Beach to Hayes to Fillmore
 $('journal').onclick=()=>$('book').showModal()
+$('story').open=innerWidth>940
 const stops=[
  [-122.42295,37.80587,'Ghirardelli Square','A former chocolate factory with a courtyard overlooking the bay.'],
  [-122.41872,37.80212,'Lombard Street','The famous switchbacks between Hyde and Leavenworth.'],
@@ -155,14 +165,14 @@ async function start(){
  map.on('load',()=>{
   $('journal').disabled=false
   map.addSource('walk',{type:'geojson',lineMetrics:true,data:features(walks.map(w=>w.line))})
-  for(const [id,width,paint] of [['halo',12,{'line-color':'white'}],['edge',9,{'line-color':'#326429'}],['route',7,{'line-gradient':['interpolate',['linear'],['line-progress'],0,'#008655',.45,'#21ce49',.8,'#c9ee03',1,'#ffda00']}]])
+  for(const [id,width,paint] of [['halo',12,{'line-color':'white'}],['edge',9,{'line-color':'#1D428A'}],['route',4.5,{'line-color':'#FFC72C'}]])
    map.addLayer({id,type:'line',source:'walk',layout:{'line-cap':'round','line-join':'round'},paint:{'line-width':width,...paint}})
  })
  const pins=stops.map(([x,y,name,description,detail])=>{
   const el=document.createElement('button')
   el.className='pin'
   el.setAttribute('aria-label',name)
-  el.innerHTML='<svg width="30" height="36" viewBox="0 0 30 36"><path fill="'+(detail?'#fff':'#141414')+'" stroke="'+(detail?'#111':'#fff')+'" stroke-width="1.6" d="M15 35Q1 22 1 15a14 14 0 1 1 28 0Q29 22 15 35Z"/><circle cx="15" cy="15" r="5" fill="'+(detail?'#111':'#e3ff51')+'"/></svg><span>'+name+'</span>'
+  el.innerHTML='<svg width="30" height="36" viewBox="0 0 30 36"><path fill="'+(detail?'#fff':'#141414')+'" stroke="'+(detail?'#111':'#fff')+'" stroke-width="1.6" d="M15 35Q1 22 1 15a14 14 0 1 1 28 0Q29 22 15 35Z"/><circle cx="15" cy="15" r="5" fill="'+(detail?'#111':'#FFC72C')+'"/></svg><span>'+name+'</span>'
   new gl.Marker({element:el,anchor:'bottom'}).setLngLat([x,y]).addTo(map)
   el.onclick=()=>new gl.Popup({offset:34,maxWidth:'235px'}).setLngLat([x,y]).setHTML('<b>'+name+'</b>'+description).addTo(map)
   return {el,detail,x,y,name}
@@ -190,26 +200,37 @@ async function start(){
 
 
  const city=$('city')
- const area=$('area'),sfButtons=Array.from(area.children)
+ const homes={
+  Chennai:[80.2707,13.0827],Hyderabad:[78.4867,17.385],Pondicherry:[79.8337,11.934],
+  Dubai:[55.2744,25.1972],Boston:[-71.0589,42.3601],Pittsburgh:[-79.9959,40.4406],
+  'Mountain View':[-122.0839,37.3895],'San Francisco':[-122.423,37.791],
+  'Santa Clara':[-121.9552,37.3541],Vancouver:[-123.119,49.282]
+ }
  const home={
   'San Francisco':{center:[-122.423,37.791],zoom:13.8},
   Vancouver:{center:[-123.119,49.282],zoom:13.5},
   World:{center:[-110,32],zoom:1.5}
  }
- for(const w of walks)if(w.city&&!home[w.city])city.add(new Option(w.city))
+ for(const [name,center] of Object.entries(homes)){
+  home[name]??={center,zoom:12.5}
+  const link=document.createElement('button')
+  link.textContent=name
+  link.onclick=()=>{city.value=name;visit()}
+  if($('towns').childElementCount)$('towns').append(' · ')
+  $('towns').append(link)
+ }
+ const names=new Set([...Object.keys(homes),...walks.map(w=>w.city).filter(Boolean)])
+ city.replaceChildren(...['San Francisco','Vancouver',...[...names].filter(n=>n!=='San Francisco'&&n!=='Vancouver').sort(),'World'].map(n=>new Option(n,n)))
+
  function visit(){
+  if(narrow())$('story').open=false
   const name=city.value
   const local=walks.filter(w=>(w.city||'San Francisco')===name)
-  area.replaceChildren()
-  if(name==='San Francisco')area.append(...sfButtons)
-  else area.textContent=name==='World'?'Explore our cities':local.length?'Walks together':'Our first walk here is still to come.'
   if(local.length)map.fitBounds(extent(local.map(w=>w.line)),{padding:padding(),maxZoom:16,duration:500})
   else map.easeTo({...home[name],duration:600})
  }
  city.onchange=visit
  $('reset').onclick=visit
- $('polk').onclick=()=>map.easeTo({center:[-122.4207,37.791],zoom:15.6})
- $('hayes').onclick=()=>map.easeTo({center:[-122.425,37.7766],zoom:15.7})
 }
 start().catch(()=>{$('map').innerHTML='<p>Map unavailable. Check your connection and WebGL support, then reload.</p>'})
 </script>

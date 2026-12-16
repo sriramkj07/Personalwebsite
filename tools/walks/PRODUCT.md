@@ -4,12 +4,12 @@ My wife and I want to remember places we explored together and share what we lov
 
 ## One shared journal
 
-Keep the map full-screen, monochrome and easy to explore. Green and yellow lines record walks. Nearby landmarks are suggestions, not claims of a visit. Visitors can see every published route and memory. Add cities when there is a story to tell.
+Keep the map full-screen, monochrome and easy to explore. Warriors blue and gold lines record walks. Nearby landmarks are suggestions, not claims of a visit. Visitors can see every published route and memory. Add cities when there is a story to tell.
 
 ## Add a milestone
 
 1. Update your checkout of Personalwebsite from main. Run `node tools/walks/local.mjs` from the repository root. Open http://127.0.0.1:4781/ on that computer. Stop with Ctrl+C.
-2. Select San Francisco or Vancouver and choose Manage walks. Import a GPX to make a local draft, or draw a walk directly. Click each turn, then Review. Pick a name and optionally add a memory. Avoid precise home locations, personal timestamps and details you would not put in a public repository.
+2. Select the city and choose Manage walks. Import a GPX to make a local draft, or draw a walk directly. Click each turn, then Review. Pick a name and optionally add a memory. Avoid precise home locations, personal timestamps and details you would not put in a public repository.
 3. Copy the updated record and use the GitHub link to replace public/wherewewalked/walks.json. Check the diff before committing. For a contribution, choose a new branch and open a pull request. The owner reviews and merges it. Refresh the checkout after merging. GitHub Pages publishes the same file the local editor reads.
 4. Keep original files outside the repository. Private drafts live in browser storage on this computer only. Older drafts on the website origin need to be reimported from the original files. Map providers receive requests for the viewed area. No Strava account is connected.
 
