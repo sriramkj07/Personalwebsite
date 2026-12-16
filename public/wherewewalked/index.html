@@ -170,7 +170,7 @@ const hikes=[
  [-122.4477,37.7544,'Twin Peaks','San Francisco']
 ]
 const stops=[
- [-122.405832,37.80238,'Coit Tower','Telegraph Hill'],
+ [-122.405832,37.80238,'Coit Tower','Telegraph Hill',0,'coit-tower'],
  [-122.41048,37.81001,'Pier 39','Fisherman’s Wharf',1],
  [-122.41659,37.80813,'Fisherman’s Wharf','Jefferson Street',1],
  ...hikes,
@@ -271,7 +271,12 @@ async function start(){
   map.on('mouseenter','ride-base',()=>{map.getCanvas().style.cursor='pointer'})
   map.on('mouseleave','ride-base',()=>{map.getCanvas().style.cursor=''})
  })
- const pins=stops.map(([x,y,name,description,detail])=>{
+ function focusWalk(walk){
+  city.value=walk.city
+  visit(walkLines(walk))
+ }
+ const pins=stops.map(([x,y,name,description,detail,walkId])=>{
+  const walk=walkId&&walks.find(w=>w.id===walkId)
   const el=document.createElement('button')
   el.className='pin'
   el.setAttribute('aria-label',name)
@@ -284,15 +289,19 @@ async function start(){
    badge.onload=()=>el.querySelector('svg').replaceWith(badge)
    badge.src=team==='csk'?'https://documents.iplt20.com/ipl/CSK/logos/Logooutline/CSKoutline.png':'https://cdn.nba.com/logos/nba/1610612744/primary/L/logo.svg'
   }
-  new gl.Marker({element:el,anchor:'bottom'}).setLngLat([x,y]).addTo(map)
-  el.onclick=()=>new gl.Popup({offset:34,maxWidth:'235px'}).setLngLat([x,y]).setHTML('<b>'+name+'</b>'+description).addTo(map)
-  return {el,detail,x,y,name}
+  // Leave the approach from the northeast clear of the badge and label.
+  const offset=walk?[-22,39]:[0,0]
+  new gl.Marker({element:el,anchor:'bottom',offset}).setLngLat([x,y]).addTo(map)
+  el.onclick=walk?()=>focusWalk(walk):()=>new gl.Popup({offset:34,maxWidth:'235px'}).setLngLat([x,y]).setHTML('<b>'+name+'</b>'+description).addTo(map)
+  return {el,detail,x,y,name,offset}
  })
  function layout(){
   const boxes=[]
-  for(const {el,x,y,name,detail} of [...pins].sort((a,b)=>(a.detail||0)-(b.detail||0))){
+  for(const {el,x,y,name,detail,offset} of [...pins].sort((a,b)=>(a.detail||0)-(b.detail||0))){
    const p=map.project([x,y]),w=name.length*(narrow()?6:7)+10
-   const left=name==='Lands End'?false:y>45||x>80?p.x>=innerWidth/2:x < -122.41804-(y-37.77751)*.2
+   p.x+=offset[0]
+   p.y+=offset[1]
+   const left=name==='Coit Tower'?true:name==='Lands End'?false:y>45||x>80?p.x>=innerWidth/2:x < -122.41804-(y-37.77751)*.2
    el.classList.toggle('left',left)
    const clash=(a,b)=>boxes.some(([l,r,t])=>Math.abs(p.y-t)<38&&r>a&&l<b)
    const hide=!visible||map.getZoom()<8||p.x<0||p.x>innerWidth||p.y<0||p.y>innerHeight||(name==='Arumbakkam Metro'&&map.getZoom()<13.5)||(detail&&map.getZoom()<15.2)||clash(p.x-19,p.x+19)
@@ -439,6 +448,8 @@ async function start(){
  }
  city.onchange=visit
  $('reset').onclick=visit
+ const linkedWalk=walks.find(w=>w.id&&location.hash==='#'+w.id)
+ if(linkedWalk)focusWalk(linkedWalk)
 }
 start().catch(()=>{$('map').innerHTML='<p>Map unavailable. Check your connection and WebGL support, then reload.</p>'})
 </script>
