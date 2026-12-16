@@ -1,10 +1,10 @@
 # Where we walked
 
-My wife and I want to remember places we explored together and share what we love about discovering cities on foot. The map opens in San Francisco. Vancouver is the next city. Walking every street is a playful ambition. Avoid completion targets and pressure to explore residential areas.
+My wife and I want to remember places we explored together and share what we love about discovering cities on foot. The map opens in San Francisco. Show Our story only for cities with a story supplied by the authors. Keep the city picker free of neighborhood lists and area overlays. Walking every street is a playful ambition. Avoid completion targets and pressure to explore residential areas.
 
 ## One shared journal
 
-Keep the map full-screen, monochrome and easy to explore. Warriors blue and gold lines record walks. Nearby landmarks are suggestions, not claims of a visit. Visitors can see every published route and memory. Add cities when there is a story to tell.
+Keep the map full-screen, monochrome and easy to explore. Use individual walking lines. Keep separate outings separate. Nearby landmarks are suggestions, not claims of a visit. Visitors can see every published route and memory. Add cities when there is a story to tell.
 
 ## Add a milestone
 

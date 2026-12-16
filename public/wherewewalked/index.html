@@ -88,10 +88,6 @@ select{font:600 17px Arial;padding:4px 15px 4px 2px;border:0;background:#fff;col
 .pin:hover img,.pin:focus-visible img{scale:1.12}
 .pin img~span{left:38px}
 .pin.left img~span{left:auto;right:38px}
-#streets{margin:9px 0 0;font:12px/1.45 Arial;max-width:207px}
-#streets button{font:inherit;width:100%;padding:6px 9px}
-#streets button[aria-pressed=true]{color:#111;background:#ffed00;border-color:#f15a22}
-#streets p{margin:5px 0;color:#444}
 aside.chennai i{background:linear-gradient(#f15a22 25%,#ffed00 25% 75%,#f15a22 75%)}
 </style>
 <header><a href="/" aria-label="Home">← sriramkj.com</a><h1>Where we walked</h1>
@@ -99,7 +95,6 @@ aside.chennai i{background:linear-gradient(#f15a22 25%,#ffed00 25% 75%,#f15a22 7
 <div id="map" aria-label="Where we walked"></div>
 
 <aside><i></i><select id="city" aria-label="City"><option>San Francisco</option><option>Vancouver</option><option>World</option></select>
-<div hidden id="streets"><button aria-pressed="true" id="highlight">Neighborhood streets</button><p>Arumbakkam, Anna Nagar &amp; Kilpauk<br>Street guide · approximate boundaries</p></div>
 <details id="story"><summary>Our story</summary><div class="story">
 <p>My wife and I have a weakness for the long way home. At this rate, we may yet walk every street in San Francisco.</p>
 <p>We keep this map for the day one of us asks, “Do you remember where we walked?”</p>
@@ -118,6 +113,12 @@ const $=id=>document.getElementById(id)
 $('journal').onclick=()=>$('book').showModal()
 $('story').open=innerWidth>940
 const stops=[
+ [-123.358794,48.423630,'Blue Fox Cafe','Victoria'],
+ [-123.374169,48.416007,'The Coriander Indian','Victoria'],
+ [-123.9367,49.1667,'Downtown Nanaimo','Nanaimo'],
+ [-123.15326,49.27503,'Kitsilano Beach','Vancouver'],
+ [-123.120958,49.27632,'Yaletown','Vancouver'],
+ [-123.11791,49.28011,'Robson & Richards','Vancouver'],
  [80.21425,13.08653,'Anna Nagar Tower Park','The spiral tower at the heart of Anna Nagar’s Dr. Visvesvaraya Tower Park.'],
  [80.22125,13.09176,'Bougainvillea Park','A leafy stop in Anna Nagar East.'],
  [80.21596,13.08480,'Anna Nagar Roundtana','The roundabout on Second Avenue.',1],
@@ -182,37 +183,7 @@ async function start(){
   if(palette[l.id])l.paint[l.type+'-color']=palette[l.id]
   if(l.type==='symbol')Object.assign(l.paint,{'text-color':'#373737','text-halo-color':'white','text-halo-width':1.4})
  }
- // Approximate street coverage only. Keep these vector tiles out of walk history.
- // OpenStreetMap contributors (ODbL), via OpenFreeMap, 2026-12-14.
- style.sources.neighborhoods={type:'geojson',data:features([])}
- const streetLayers=['local','main'].flatMap(tier=>[
-  ['outline','#ef5a21',2.7,6],['center','#ffed00',1.6,4]
- ].map(([id,color,thin,wide])=>({
-  id:'chennai-'+tier+'-'+id,type:'line',source:'neighborhoods',minzoom:10,
-  filter:['==',['get','tier'],tier],layout:{'line-join':'round','line-cap':'round'},
-  paint:{'line-color':color,'line-opacity':tier==='main'?1:['interpolate',['linear'],['zoom'],11,.28,14,.78,16,1],
-   'line-width':['interpolate',['linear'],['zoom'],10,thin*.4,13,tier==='local'?thin*.65:thin,16,wide]}
- })))
- style.layers.splice(style.layers.findIndex(l=>l.type==='symbol'),0,...streetLayers)
  const map=new gl.Map({container:'map',style,bounds,fitBoundsOptions:{padding:padding()},pixelRatio:Math.min(devicePixelRatio,2),maxZoom:19,attributionControl:false})
- let fetched=false
- function showStreets(){
-  const view=map.getBounds()
-  const near=map.getZoom()>=10&&view.getWest()<80.250&&view.getEast()>80.195&&view.getSouth()<13.098&&view.getNorth()>13.060
-  $('streets').hidden=!near
-  document.querySelector('aside').classList.toggle('chennai',near)
-  if(near&&!fetched&&map.getSource('neighborhoods')){
-   fetched=true
-   map.getSource('neighborhoods').setData(new URL('./chennai.geojson',location.href).href)
-  }
- }
- map.on('moveend',showStreets)
- map.on('load',showStreets)
- $('highlight').onclick=()=>{
-  const on=$('highlight').getAttribute('aria-pressed')!=='true'
-  $('highlight').setAttribute('aria-pressed',on)
-  for(const layer of streetLayers)map.setLayoutProperty(layer.id,'visibility',on?'visible':'none')
- }
  map.addControl(new gl.AttributionControl({compact:true,customAttribution:'<a href="https://data.sfgov.org/d/3psu-pn9h">DataSF</a>'}))
  map.addControl(new gl.NavigationControl({showCompass:false}),'bottom-right')
  $('journal').disabled=true
@@ -227,7 +198,7 @@ async function start(){
   el.className='pin'
   el.setAttribute('aria-label',name)
   el.innerHTML='<svg width="30" height="36" viewBox="0 0 30 36"><path fill="'+(detail?'#fff':'#141414')+'" stroke="'+(detail?'#111':'#fff')+'" stroke-width="1.6" d="M15 35Q1 22 1 15a14 14 0 1 1 28 0Q29 22 15 35Z"/><circle cx="15" cy="15" r="5" fill="'+(detail?'#111':'#FFC72C')+'"/></svg><span>'+name+'</span>'
-  const team=x>80?'csk':y<40?'gsw':null
+  const team=x>80&&y<14?'csk':y<40&&x<0?'gsw':null
   if(team){
    const badge=new Image()
    badge.alt=team==='csk'?'Chennai Super Kings':'Golden State Warriors'
@@ -246,7 +217,7 @@ async function start(){
    const left=y>45||x>80?p.x>=innerWidth/2:x < -122.41804-(y-37.77751)*.2
    el.classList.toggle('left',left)
    const clash=(a,b)=>boxes.some(([l,r,t])=>Math.abs(p.y-t)<38&&r>a&&l<b)
-   const hide=!visible||p.x<0||p.x>innerWidth||p.y<0||p.y>innerHeight||(detail&&map.getZoom()<15.2)||clash(p.x-19,p.x+19)
+   const hide=!visible||map.getZoom()<8||p.x<0||p.x>innerWidth||p.y<0||p.y>innerHeight||(detail&&map.getZoom()<15.2)||clash(p.x-19,p.x+19)
    el.style.display=hide?'none':'flex'
    if(hide||p.x<0||p.x>innerWidth)continue
    let a=p.x-17-(left?w:0),b=p.x+17+(left?0:w)
@@ -270,7 +241,10 @@ async function start(){
  }
  const home={
   'San Francisco':{center:[-122.423,37.791],zoom:13.8},
-  Vancouver:{center:[-123.119,49.282],zoom:13.5},
+  Victoria:{center:[-123.36648,48.4207],zoom:14},
+  Nanaimo:{center:[-123.9367,49.1667],zoom:15},
+  Chennai:{center:[80.224,13.080],zoom:13},
+  Vancouver:{center:[-123.135,49.279],zoom:13},
   World:{center:[-110,32],zoom:1.5}
  }
  for(const [name,center] of Object.entries(homes)){
@@ -281,20 +255,23 @@ async function start(){
   if($('towns').childElementCount)$('towns').append(' · ')
   $('towns').append(link)
  }
- const names=new Set([...Object.keys(homes),...walks.map(w=>w.city).filter(Boolean)])
+ const names=new Set([...Object.keys(homes),'Victoria','Nanaimo',...walks.map(w=>w.city).filter(Boolean)])
  city.replaceChildren(...['San Francisco','Vancouver',...[...names].filter(n=>n!=='San Francisco'&&n!=='Vancouver').sort(),'World'].map(n=>new Option(n,n)))
 
  function visit(){
   if(narrow())$('story').open=false
   const name=city.value
-  $('streets').hidden=name!=='Chennai'
+  $('story').hidden=name!=='San Francisco'
+  document.querySelectorAll('.maplibregl-popup').forEach(el=>el.querySelector('button')?.click())
   document.querySelector('aside').classList.toggle('chennai',name==='Chennai')
-  if(name==='Chennai'){
-   map.fitBounds([[80.195,13.060],[80.250,13.098]],{padding:{top:narrow()?225:100,bottom:60,left:narrow()?23:Math.min(340,innerWidth*.32),right:narrow()?23:85},duration:650})
-   return
-  }
   const local=walks.filter(w=>(w.city||'San Francisco')===name)
-  if(local.length)map.fitBounds(extent(local.map(w=>w.line)),{padding:padding(),maxZoom:16,duration:500})
+  const frame={
+   Victoria:[[-123.375,48.415],[-123.357,48.427]],
+   Vancouver:[[-123.157,49.272],[-123.111,49.294]],
+   Chennai:[[80.204,13.060],[80.247,13.096]]
+  }[name]
+  if(frame)map.fitBounds(extent([frame,...local.map(w=>w.line)]),{padding:{top:155,bottom:65,left:narrow()?34:230,right:narrow()?34:110},duration:550,maxZoom:16})
+  else if(local.length)map.fitBounds(extent(local.map(w=>w.line)),{padding:padding(),maxZoom:16,duration:500})
   else map.easeTo({...home[name],duration:600})
  }
  city.onchange=visit

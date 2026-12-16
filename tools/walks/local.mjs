@@ -4,7 +4,7 @@ const read=file=>readFileSync(new URL(file,import.meta.url),'utf8')
 const site='../../public/wherewewalked/'
 const address='127.0.0.1:4781'
 createServer((req,res)=>{
- if(req.headers.host!==address||!['/','/walks.json','/chennai.geojson'].includes(req.url)){
+ if(req.headers.host!==address||!['/','/walks.json'].includes(req.url)){
   res.writeHead(404).end()
   return
  }
