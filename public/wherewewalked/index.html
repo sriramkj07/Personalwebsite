@@ -85,7 +85,7 @@ select{font:600 17px Arial;padding:4px 15px 4px 2px;border:0;background:#fff;col
 
 [data-hike]{display:inline;border:0;padding:0;font:inherit;text-decoration:underline;text-decoration-color:#aaa;text-underline-offset:3px}
 #atlas{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:10}
-#atlas svg{position:absolute;inset:0;width:100%;height:100%}
+#atlas>svg{position:absolute;inset:0;width:100%;height:100%}
 #atlas button{position:absolute;pointer-events:auto;white-space:nowrap;transform:translate(-50%,-50%);padding:7px 10px;gap:6px;font:600 12px Arial;box-shadow:0 1px 4px #0002}
 #atlas button:before{content:"";width:10px;height:10px;border-radius:50%;background:var(--inner);border:3px solid var(--outer);box-sizing:border-box}
 #atlas button:hover{background:#111;color:white}
@@ -121,13 +121,18 @@ aside i{margin:0;width:30px;flex-shrink:0}
 }
 #atlas button.park{border-color:#22644f;color:#124837}
 #atlas button.park:hover{background:#e4f6eb}
-#atlas button.park:before{border:0;background:#177462;width:13px;height:16px;clip-path:polygon(50% 0,86% 47%,70% 47%,100% 85%,58% 85%,58% 100%,42% 100%,42% 85%,0 85%,30% 47%,14% 47%)}
+#atlas button.park:before{display:none}
+#atlas button.park{padding:3px 10px 3px 5px;gap:4px}
+#atlas button.park svg{width:24px;height:24px;flex:none}
+@media(max-width:500px){#atlas button.park svg{width:21px;height:21px}}
 </style>
 <header><h1>Where we walked</h1>
 <nav><button id="places" aria-pressed="true" aria-label="landmark" title="landmark"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7"><path d="M2 9h20L12 3 2 9Zm3 3v6m5-6v6m4-6v6m5-6v6M2 21h20"/></svg></button><button id="reset" title="Recenter" aria-label="Recenter"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="7.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="2" fill="currentColor" stroke="none"/></svg></button>
 <details id="story"><summary>About</summary><div class="story">
 <p>My wife and I love lively cities and long conversations, especially the kind that wander into philosophy. We’ve found that the best way to explore a new city is to let the conversation decide how far we walk.</p>
 <p>We built this map to remember our rambles together and to share a little of that joy with you.</p>
+<div class="homes">How we built it</div>
+<p>We import walks from Strava to trace the city streets we’ve explored. For walks we never recorded, we draw the route from memory.</p>
 <div class="homes">Places we’ve called home</div>
 <div id="towns"></div>
 </div></details></nav></header>
@@ -193,6 +198,18 @@ const landmarkIcon=(()=>{
  const museum=path('M3 15h30L18 5Z',stone)+box(3,29,30,3,stone)+path('M8 17v10m7-10v10m6-10v10m7-10v10',undefined,shade,4)
  const factory=box(6,6,5,16,red)+path('M3 31V15l10 5v-6l10 6v-6l10 6v11Z',shade)+path('M8 24v3m6-3v3m7-3v3m6-3v3',undefined,white,3)
  const icons={
+  // Park portraits share the city landmarks’ 36-unit canvas.
+  Jasper:dot(18,18,16,'#23375e')+path('M5 17Q10 1 18 10T31 9Q28 23 18 15T5 17Z','#5fe8ae','none')+path('M5 25l8-10 6 7 5-6 7 10-12 6Z','#809cc9')+path('M10 19l3-4 4 5-4-1Z',white,'none'),
+  Banff:path('M2 23L11 7l5 9 6-13 12 20Z','#749ac1')+path('M16 16l6-13 7 12-6-3-3 4-1-3Z',white)+path('M2 22Q12 19 34 22L27 32H8Z','#3ddbd1')+path('M11 25h12m-7 4h9',undefined,white,2),
+  Sequoia:path('M10 33Q16 26 14 10h8q-2 16 4 23Z','#c46239')+path('M18 5Q5 0 8 12Q-1 20 11 22l7-4 9 4q9-4 1-11Q27 2 18 5Z',pine)+path('M18 30V12m0 6-6-5m6 3 5-6',undefined,'#713e29',2.5),
+  'Kings Canyon':path('M2 5l9 3 6 15 7-16 10-4v28H2Z','#c98d58')+path('M2 11l8 5 6 13h5l6-14 7-5v21H2Z',pine)+path('M16 20q10 3 2 6t6 7H11q-3-5 5-7t0-6Z',blue,white),
+  Yosemite:path('M2 30Q3 9 17 5Q25 3 27 8l-1 11 8 11Z','#c4d2de')+path('M17 5Q25 3 27 8L26 19l8 11H20Z','#8192af')+path('M6 30L10 14l-1 14M14 23l1-11',undefined,white,2)+path('M2 31h32',undefined,pine,4),
+  Zion:path('M2 30V14l5-2V7h7l3 19 4-15 4-7 7 2 2 24Z','#de6738')+path('M3 17l10-3m11-4 8 2M3 23l9-2m11-4 10 2',undefined,'#ffbe78',3)+path('M2 31l12-6 5 4 9-6 6 8Z',pine),
+  'Joshua Tree':dot(26,11,7,gold)+path('M17 32l1-22m0 11-9-5-1-5m10 13 9-4 1-5',undefined,'#67452f',4)+[ [8,10],[18,6],[28,15] ].map(([x,y])=>path('M'+x+' '+y+'m-5-3 4 1 1-4 2 4 4-1-4 7h-4Z','#85ad4e')).join('')+path('M4 32h28',undefined,shade,3),
+  'Death Valley':dot(22,12,9,'#ff8243')+path('M2 21Q9 10 19 19T34 16V31H2Z',gold)+path('M2 26Q11 30 20 23T34 22V31H2Z',stone)+path('M8 17q6 1 9 7',undefined,shade,2),
+  'Great Smoky Mountains':path('M2 21Q9 2 17 13Q25 0 34 18V30H2Z','#91b9cf')+path('M2 20Q9 13 19 21T34 15V31H2Z',pine)+path('M4 15h10m-3 5h16m-9 5h14',undefined,white,2.5),
+  Pinnacles:path('M2 31l4-16 5-2 2 8 4-16 5-2 3 17 3-9 4 2 2 18Z','#bb6441')+path('M7 27l2-9m7 7 4-17m8 19 2-10',undefined,'#ffbb79',2.5)+path('M2 32h32',undefined,green,3),
+
   'Bougainvillea Park':trees+[[6,16],[13,20],[22,8],[27,14],[20,18]].map(([x,y])=>dot(x,y,3,'#f65d99')).join(''),
   'David Lam Park':trees+sea,
   'Chetpet Eco Park':boat+dot(27,8,4,gold),
@@ -434,6 +451,7 @@ async function start(){
   el.style.setProperty('--inner',inner)
   if(park){
    el.className='park'
+   el.insertAdjacentHTML('afterbegin',landmarkIcon(name))
    el.setAttribute('aria-label',team)
    el.onclick=()=>map.easeTo({center:coords,zoom:10,duration:650})
   }else el.onclick=()=>{city.value=name;visit()}
