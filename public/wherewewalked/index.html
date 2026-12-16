@@ -119,6 +119,9 @@ aside i{margin:0;width:30px;flex-shrink:0}
  header h1{padding:8px 11px}
  aside:has(#journal){flex-wrap:wrap;border-radius:24px;max-width:calc(100vw - 20px)}
 }
+#atlas button.park{border-color:#22644f;color:#124837}
+#atlas button.park:hover{background:#e4f6eb}
+#atlas button.park:before{border:0;background:#177462;width:13px;height:16px;clip-path:polygon(50% 0,86% 47%,70% 47%,100% 85%,58% 85%,58% 100%,42% 100%,42% 85%,0 85%,30% 47%,14% 47%)}
 </style>
 <header><h1>Where we walked</h1>
 <nav><button id="places" aria-pressed="true" aria-label="landmark" title="landmark"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7"><path d="M2 9h20L12 3 2 9Zm3 3v6m5-6v6m4-6v6m5-6v6M2 21h20"/></svg></button><button id="reset" title="Recenter" aria-label="Recenter"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="7.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="2" fill="currentColor" stroke="none"/></svg></button>
@@ -226,6 +229,14 @@ const landmarkIcon=(()=>{
  return '<svg aria-hidden="true" width="32" height="32" viewBox="0 0 36 36" stroke-linecap="round" stroke-linejoin="round">'+art+'</svg>'
 }
 })()
+// Representative park locations only. Visits do not count as walked streets.
+const parks={
+ Jasper:[-118.08,52.85],Banff:[-115.93,51.37],
+ Sequoia:[-118.75,36.56],'Kings Canyon':[-118.56,36.8],
+ Yosemite:[-119.58,37.74],Zion:[-112.99,37.30],
+ 'Joshua Tree':[-115.90,33.87],'Death Valley':[-116.83,36.46],
+ 'Great Smoky Mountains':[-83.49,35.61],Pinnacles:[-121.18,36.49]
+}
 const hikes=[
  [-122.5811,37.8954,'Muir Woods','Muir Woods National Monument'],
  [-122.5053,37.7876,'Lands End','San Francisco'],
@@ -316,11 +327,27 @@ async function start(){
  map.addControl(new gl.AttributionControl({compact:true,customAttribution:'<a href="https://data.sfgov.org/d/gtr9-ntp6">SF Parks</a> · <a href="https://data.sfgov.org/d/3psu-pn9h">DataSF</a>'}))
  map.addControl(new gl.NavigationControl({showCompass:false}),'bottom-right')
 
+ const coit=walks.find(w=>w.id==='coit-tower')
+ // Greenwich Street ends just west of Sansome. Frame only the climb on pin tap.
+ const startIndex=coit?.line.findIndex(([x,y])=>x===-122.403579&&y===37.803053)
+ const stairs=startIndex>=0?coit.line.slice(startIndex):null
  map.on('load',()=>{
   if($('journal'))$('journal').disabled=false
+  // Small points in World view open the full park collection.
+  map.addSource('parks',{type:'geojson',data:{type:'FeatureCollection',features:Object.values(parks).map(coordinates=>({
+   type:'Feature',properties:{},geometry:{type:'Point',coordinates}
+  }))}})
+  map.addLayer({id:'park-dots',type:'circle',source:'parks',paint:{'circle-radius':4,'circle-color':'#147559','circle-stroke-color':'white','circle-stroke-width':1}})
+  map.on('click','park-dots',()=>{city.value='National Parks';visit()})
+  updateDots()
   map.addSource('walk',{type:'geojson',lineMetrics:true,data:{type:'FeatureCollection',features:walks.filter(w=>w.mode!=='transit').flatMap(w=>features(walkLines(w),w.city||'San Francisco').features)}})
   for(const [id,width,paint] of [['halo',12,{'line-color':'white'}],['edge',9,{'line-color':['get','edge']}],['route',4.5,{'line-color':['get','core']}]])
    map.addLayer({id,type:'line',minzoom:7,source:'walk',layout:{'line-cap':'round','line-join':'round'},paint:{'line-width':['interpolate',['linear'],['zoom'],10,width*.2,14,width*.72,17,width],...paint}})
+  if(stairs){
+   map.addSource('stairs',{type:'geojson',data:{type:'Point',coordinates:stairs[0]}})
+   map.addLayer({id:'stairs-start',type:'circle',source:'stairs',minzoom:14,paint:{'circle-radius':5,'circle-color':'#FFC72C','circle-stroke-width':2,'circle-stroke-color':'#1D428A'}})
+   map.addLayer({id:'stairs-label',type:'symbol',source:'stairs',minzoom:15,layout:{'text-field':'Greenwich Steps','text-font':['Noto Sans Bold'],'text-size':13,'text-offset':[-2,-1.6],'text-allow-overlap':true},paint:{'text-color':'#1D428A','text-halo-color':'white','text-halo-width':2}})
+  }
   // SFMTA GTFS shape and route color. Keep rides out of walking coverage.
   const rides=walks.filter(w=>w.mode==='transit')
   map.addSource('transit',{type:'geojson',data:{type:'FeatureCollection',features:rides.map(r=>({
@@ -335,6 +362,11 @@ async function start(){
  })
  function focusWalk(walk){
   city.value=walk.city
+  if(walk===coit&&stairs){
+   $('story').open=false
+   map.fitBounds(extent([stairs]),{padding:{top:105,bottom:80,left:narrow()?62:155,right:narrow()?62:155},maxZoom:18,duration:550})
+   return
+  }
   visit(walkLines(walk))
  }
  const pins=stops.map(([x,y,name,description,detail,walkId])=>{
@@ -392,27 +424,40 @@ async function start(){
  const atlas=$('atlas')
  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg')
  atlas.append(svg)
- const cities=Object.entries(homes).map(([name,coords])=>{
+ const destinations=Object.entries({...homes,...parks}).map(([name,coords])=>{
   const el=document.createElement('button')
-  const [team,outer,inner]=teams[name]
+  const park=Object.hasOwn(parks,name)
+  const [team,outer,inner]=park?[name+' National Park','#145747','#85db99']:teams[name]
   el.textContent=name
   el.title=team
   el.style.setProperty('--outer',outer)
   el.style.setProperty('--inner',inner)
-  el.onclick=()=>{city.value=name;visit()}
+  if(park){
+   el.className='park'
+   el.setAttribute('aria-label',team)
+   el.onclick=()=>map.easeTo({center:coords,zoom:10,duration:650})
+  }else el.onclick=()=>{city.value=name;visit()}
   atlas.append(el)
   const group=document.createElementNS(svg.namespaceURI,'g')
   group.innerHTML='<path stroke="#333" stroke-width="1" fill="none"/><circle r="5" stroke="white" stroke-width="1.5" fill="'+outer+'"/>'
   svg.append(group)
-  return {name,coords,el,group}
+  return {name,coords,el,group,park}
  })
- function positionHomes(){
-  atlas.hidden=!visible||map.getZoom()>=7
+ function updateDots(){
+  if(map.getLayer('park-dots'))map.setLayoutProperty('park-dots','visibility',visible&&city.value==='World'?'visible':'none')
+ }
+ $('places').addEventListener('click',updateDots)
+ function positionLabels(){
+  const showParks=city.value==='National Parks'
+  atlas.hidden=!visible||(!showParks&&map.getZoom()>=7)
   if(atlas.hidden)return
+  for(const {el,group,park} of destinations){
+   if(park!==showParks){el.hidden=true;group.style.display='none'}
+  }
   const used=[]
   const w=innerWidth,h=innerHeight,top=map.getContainer().getBoundingClientRect().top
   const clamp=(n,a,b)=>Math.max(a,Math.min(n,b))
-  const points=cities.map(c=>({...c,x:map.project(c.coords).x,y:map.project(c.coords).y+top})).sort((a,b)=>a.y-b.y)
+  const points=destinations.filter(c=>c.park===showParks).map(c=>({...c,x:map.project(c.coords).x,y:map.project(c.coords).y+top})).sort((a,b)=>a.y-b.y)
   for(const {name,el,group,x,y} of points){
    const hide=x<0||x>w||y<0||y>h
    el.hidden=hide
@@ -444,15 +489,15 @@ async function start(){
    group.lastChild.setAttribute('cy',y)
   }
  }
- map.on('move',positionHomes)
- map.on('resize',positionHomes)
+ map.on('move',positionLabels)
+ map.on('resize',positionLabels)
  map.on('zoomend',()=>{
   if(map.getZoom()>=7&&!map.isMoving()&&$('map').classList.contains('overview')){
    $('map').classList.remove('overview')
    map.resize()
   }
  })
- $('places').addEventListener('click',positionHomes)
+ $('places').addEventListener('click',positionLabels)
  const home={
   'San Francisco':{center:[-122.423,37.791],zoom:13.8},
   Victoria:{center:[-123.36648,48.4207],zoom:14},
@@ -470,7 +515,7 @@ async function start(){
   $('towns').append(link)
  }
  const names=new Set([...Object.keys(homes),'Victoria','Nanaimo',...walks.map(w=>w.city).filter(Boolean)])
- city.replaceChildren(...['World','San Francisco','Vancouver',...[...names].filter(n=>n!=='San Francisco'&&n!=='Vancouver').sort()].map(n=>new Option(n,n)))
+ city.replaceChildren(...['World','National Parks','San Francisco','Vancouver',...[...names].filter(n=>n!=='San Francisco'&&n!=='Vancouver').sort()].map(n=>new Option(n,n)))
  city.value='San Francisco'
 
  function visit(focus){
@@ -479,13 +524,21 @@ async function start(){
   $('story').hidden=name!=='San Francisco'
   document.querySelectorAll('.maplibregl-popup').forEach(el=>el.querySelector('button')?.click())
   swatch(name)
-  $('map').classList.toggle('overview',name==='World')
-  map.resize()
-  if(name==='World'){
+  if(name==='World'||name==='National Parks'){
    visible=true
    $('places').setAttribute('aria-pressed','true')
+  }
+  updateDots()
+  $('map').classList.toggle('overview',name==='World')
+  map.resize()
+  if(name==='National Parks'){
+   map.fitBounds(extent([Object.values(parks)]),{padding:{top:Math.min(175,innerHeight*.32),bottom:Math.min(110,innerHeight*.2),left:narrow()?55:150,right:narrow()?55:150},duration:600})
+   positionLabels()
+   return
+  }
+  if(name==='World'){
    map.fitBounds(extent([Object.values(homes)]),{padding:{top:narrow()?50:155,left:narrow()?27:100,right:narrow()?27:100,bottom:narrow()?50:90},maxZoom:2.8,duration:650})
-   positionHomes()
+   positionLabels()
    return
   }
   if(Array.isArray(focus)){map.fitBounds(extent(focus),{padding:padding(),maxZoom:17,duration:500});return}
@@ -503,7 +556,9 @@ async function start(){
  city.onchange=visit
  $('reset').onclick=visit
  const linkedWalk=walks.find(w=>w.id&&location.hash==='#'+w.id)
- if(linkedWalk)focusWalk(linkedWalk)
+ if(location.hash==='#national-parks'){city.value='National Parks';visit()}
+ else if(location.hash==='#pier-39-to-coit'&&coit)visit(walkLines(coit))
+ else if(linkedWalk)focusWalk(linkedWalk)
 }
 start().catch(()=>{$('map').innerHTML='<p>Map unavailable. Check your connection and WebGL support, then reload.</p>'})
 </script>
