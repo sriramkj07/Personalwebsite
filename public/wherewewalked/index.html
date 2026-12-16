@@ -10,7 +10,7 @@ body{margin:0;color:#141414;font:13px "SFMono-Regular",Consolas,monospace}
 header,nav,button,aside{display:flex;align-items:center;gap:12px}
 header{height:76px;padding:0 3vw;border-bottom:1px solid;justify-content:space-between}
 a{color:inherit}
-header a{text-decoration:none}
+
 h1{font:700 27px Arial;letter-spacing:-1.4px;margin:0}
 button{font:inherit;background:white;border:1px solid #171717;border-radius:24px;cursor:pointer;padding:10px 16px;gap:7px;justify-content:center;color:inherit}
 button:hover{background:#eee}
@@ -31,7 +31,7 @@ i{display:inline-block;width:38px;height:8px;border-radius:6px;background:linear
 .maplibregl-popup-close-button{padding:5px}
 @media(max-width:730px){
 header{height:62px;padding:0 12px;gap:4px}
-header a{font-size:0}header a:before{content:'←';font-size:19px}
+
 h1{font-size:20px;letter-spacing:-1px}
 nav{gap:5px}
 nav button{padding:8px;font-size:11px}
@@ -59,19 +59,19 @@ dialog section{border-top:1px solid #ccc;margin-top:16px;padding-top:14px;overfl
 #map{height:100dvh}
 header{position:absolute;inset:0 0 auto;z-index:650;border:0;pointer-events:none;background:linear-gradient(#fff,transparent)}
 header>*{pointer-events:auto}
-header h1,header a{background:white;border-radius:30px;padding:10px 16px;box-shadow:0 1px 8px #0001}
+header h1{background:white;border-radius:30px;padding:10px 16px;box-shadow:0 1px 8px #0001}
 aside{top:84px;max-height:calc(100dvh - 145px);overflow:auto}
 select{font:600 17px Arial;padding:4px 15px 4px 2px;border:0;background:#fff;color:#151515;cursor:pointer}
 #journal{margin-top:8px}
 @media(max-width:730px){
- header{padding:0 7px}header h1,header a{padding:7px}header h1{font-size:17px}
+ header{padding:0 7px}header h1{padding:7px}header h1{font-size:17px}
  aside{top:58px;padding:8px 10px;max-height:55vh}
  select{font-size:14px;padding-right:2px}
  #journal{font-size:11px;padding:6px}
  summary{margin-top:6px}
 }
 
-#places,.close{width:40px;height:40px;padding:0;border-radius:50%}
+#places,#reset,.close{width:40px;height:40px;padding:0;border-radius:50%}
 .close{float:right;margin:0;width:34px;height:34px;border-color:#ccc}
 .story{max-width:260px;font:17px/1.4 Georgia,serif}
 .homes{margin:16px 0 6px;border-top:1px solid #ddd;padding-top:13px;font:11px monospace;text-transform:uppercase;letter-spacing:1px}
@@ -80,7 +80,7 @@ select{font:600 17px Arial;padding:4px 15px 4px 2px;border:0;background:#fff;col
 #towns button:hover{color:#1D428A;background:none;text-decoration-color:currentColor}
 #entries button{text-align:left;border-radius:10px}
 @media(min-width:731px){header h1{position:absolute;left:50%;transform:translateX(-50%)}}
-@media(max-width:730px){#places{width:34px;height:34px}.story{font-size:16px;max-width:236px}aside{max-height:calc(100dvh - 125px)}}
+@media(max-width:730px){#places,#reset{width:34px;height:34px}.story{font-size:16px;max-width:236px}aside{max-height:calc(100dvh - 125px)}}
 
 .pin img{position:absolute;width:34px;height:34px;top:0;object-fit:contain;border-radius:50%;background:white;border:1.5px solid #1D428A}
 .pin img.csk{background:#ffed00;border-color:#f15a22;width:36px;height:36px}
@@ -100,18 +100,27 @@ select{font:600 17px Arial;padding:4px 15px 4px 2px;border:0;background:#fff;col
 #entries section+section{border-top:1px solid #eee}
 body{background:#c9dfe8}
 #map.overview{height:min(100dvh,138vw);top:max(0px,calc(50dvh - 69vw))}
+header nav{margin-left:auto;position:relative}
+#story summary{list-style:none;display:flex;align-items:center;height:40px;padding:0 16px;margin:0;background:white;border:1px solid #171717;border-radius:24px;font:inherit}
+#story summary::-webkit-details-marker{display:none}
+#story summary:hover{background:#eee}
+#story[open] summary{background:#151515;color:white}
+#story .story{position:absolute;right:0;top:calc(100% + 10px);width:min(310px,94vw);max-width:none;max-height:calc(100dvh - 95px);overflow:auto;margin:0;padding:12px 20px 18px;background:white;border:1px solid;border-radius:14px;box-shadow:0 5px 24px #0002}
+@media(max-width:730px){#story summary{height:34px;padding:0 11px;font-size:12px}header nav{gap:6px}}
+@media(max-width:355px){header h1{font-size:15px;letter-spacing:-.6px}}
 </style>
-<header><a href="/" aria-label="Home">← sriramkj.com</a><h1>Where we walked</h1>
-<nav><button id="places" aria-pressed="true" aria-label="Landmarks" title="Landmarks"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7"><path d="M2 9h20L12 3 2 9Zm3 3v6m5-6v6m4-6v6m5-6v6M2 21h20"/></svg></button><button id="reset">Recenter</button></nav></header>
-<div id="map" aria-label="Where we walked"></div>
-
-<aside><i></i><select id="city" aria-label="City"><option>San Francisco</option><option>Vancouver</option><option>World</option></select>
-<details id="story"><summary>Our story</summary><div class="story">
+<header><h1>Where we walked</h1>
+<nav><button id="places" aria-pressed="true" aria-label="landmark" title="landmark"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7"><path d="M2 9h20L12 3 2 9Zm3 3v6m5-6v6m4-6v6m5-6v6M2 21h20"/></svg></button><button id="reset" title="Recenter" aria-label="Recenter"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="7.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="2" fill="currentColor" stroke="none"/></svg></button>
+<details id="story"><summary>About</summary><div class="story">
 <p>My wife and I love lively cities and long conversations, especially the kind that wander into philosophy. We’ve found that the best way to explore a new city is to let the conversation decide how far we walk.</p>
 <p>We built this map to remember our rambles together and to share a little of that joy with you.</p>
 <div class="homes">Places we’ve called home</div>
 <div id="towns"></div>
-</div></details>
+</div></details></nav></header>
+<div id="map" aria-label="Where we walked"></div>
+
+<aside><i></i><select id="city" aria-label="City"><option>San Francisco</option><option>Vancouver</option><option>World</option></select>
+
 </aside>
 <div id="atlas" hidden></div>
 <dialog id="book"><button class="close" aria-label="Close journal" onclick="this.closest('dialog').close()"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 4l12 12M16 4 4 16"/></svg></button>
@@ -123,7 +132,15 @@ body{background:#c9dfe8}
 const $=id=>document.getElementById(id)
 // DataSF street centerlines, Beach to Hayes to Fillmore
 if($('journal'))$('journal').onclick=()=>$('book').showModal()
-$('story').open=innerWidth>940
+document.addEventListener('click',e=>{
+ if(!$('story').contains(e.target))$('story').open=false
+})
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&$('story').open){
+  $('story').open=false
+  $('story').querySelector('summary').focus()
+ }
+})
 const teams={
  'San Francisco':['Golden State Warriors','#1D428A','#FFC72C'],
  Chennai:['Chennai Super Kings','#ef5a21','#ffed00'],
@@ -289,7 +306,7 @@ async function start(){
  for(const link of document.querySelectorAll('[data-hike]')){
   link.onclick=()=>{
    const [x,y]=hikes.find(h=>h[2]===link.dataset.hike)
-   if(narrow())$('story').open=false
+   $('story').open=false
    const hike=walks.find(w=>w.hike&&w.name===link.dataset.hike)
    if(hike)map.fitBounds(extent(walkLines(hike)),{padding:padding(),maxZoom:16,duration:650})
    else map.easeTo({center:[x,y],zoom:14,duration:650})
@@ -380,7 +397,7 @@ async function start(){
  city.value='San Francisco'
 
  function visit(focus){
-  if(narrow())$('story').open=false
+  $('story').open=false
   const name=city.value
   $('story').hidden=name!=='San Francisco'
   document.querySelectorAll('.maplibregl-popup').forEach(el=>el.querySelector('button')?.click())
