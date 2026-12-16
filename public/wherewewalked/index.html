@@ -89,6 +89,9 @@ select{font:600 17px Arial;padding:4px 15px 4px 2px;border:0;background:#fff;col
 .pin img~span{left:38px}
 .pin.left img~span{left:auto;right:38px}
 aside.chennai i{background:linear-gradient(#f15a22 25%,#ffed00 25% 75%,#f15a22 75%)}
+#entries section{margin:0;padding:5px 0;border:0}
+#entries button{border:0;padding:9px 4px;margin:0;width:100%;justify-content:flex-start;text-align:left}
+#entries section+section{border-top:1px solid #eee}
 </style>
 <header><a href="/" aria-label="Home">← sriramkj.com</a><h1>Where we walked</h1>
 <nav><button id="places" aria-pressed="true" aria-label="Landmarks" title="Landmarks"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7"><path d="M2 9h20L12 3 2 9Zm3 3v6m5-6v6m4-6v6m5-6v6M2 21h20"/></svg></button><button id="reset">Recenter</button></nav></header>
@@ -113,6 +116,9 @@ const $=id=>document.getElementById(id)
 $('journal').onclick=()=>$('book').showModal()
 $('story').open=innerWidth>940
 const stops=[
+ [-123.124664,49.271977,'David Lam Park','Vancouver'],
+ [80.279476,13.039659,'Chennai Lighthouse','Marina Beach'],
+ [80.28174,13.056392,'Kannagi Statue','Marina Beach',1],
  [-123.358794,48.423630,'Blue Fox Cafe','Victoria'],
  [-123.374169,48.416007,'The Coriander Indian','Victoria'],
  [-123.9367,49.1667,'Downtown Nanaimo','Nanaimo'],
@@ -159,12 +165,14 @@ let visible=true
 async function start(){
  const gl=maplibregl
  const walks=await fetch('./walks.json',{cache:'no-cache'}).then(r=>r.json())
+ // Street and path geometry traced from OpenStreetMap via OpenFreeMap.
+ const walkLines=w=>[w.line,...(w.parts||[])]
  function extent(lines){
   const box=new gl.LngLatBounds()
   for(const line of lines)for(const point of line)box.extend(point)
   return box
  }
- const bounds=extent(walks.filter(w=>(w.city||'San Francisco')==='San Francisco').map(w=>w.line))
+ const bounds=extent(walks.filter(w=>(w.city||'San Francisco')==='San Francisco').flatMap(walkLines))
  function features(lines){
   return {type:'FeatureCollection',features:lines.map(coordinates=>({type:'Feature',properties:{isChennai:coordinates[0][0]>79.9&&coordinates[0][0]<80.5&&coordinates[0][1]>12.7&&coordinates[0][1]<13.4},geometry:{type:'LineString',coordinates}}))}
  }
@@ -172,7 +180,7 @@ async function start(){
   const section=document.createElement('section')
   const button=document.createElement('button')
   button.textContent=walk.name+' · '+(walk.city||'San Francisco')
-  button.onclick=()=>{$('book').close();city.value=walk.city||'San Francisco';visit();map.fitBounds(extent([walk.line]),{padding:padding(),maxZoom:17})}
+  button.onclick=()=>{$('book').close();city.value=walk.city||'San Francisco';visit(walkLines(walk))}
   section.append(button,document.createTextNode(walk.note||''))
   $('entries').append(section)
  }
@@ -189,9 +197,9 @@ async function start(){
  $('journal').disabled=true
  map.on('load',()=>{
   $('journal').disabled=false
-  map.addSource('walk',{type:'geojson',lineMetrics:true,data:features(walks.map(w=>w.line))})
+  map.addSource('walk',{type:'geojson',lineMetrics:true,data:features(walks.flatMap(walkLines))})
   for(const [id,width,paint] of [['halo',12,{'line-color':'white'}],['edge',9,{'line-color':['case',['get','isChennai'],'#ef5a21','#1D428A']}],['route',4.5,{'line-color':['case',['get','isChennai'],'#ffed00','#FFC72C']}]])
-   map.addLayer({id,type:'line',source:'walk',layout:{'line-cap':'round','line-join':'round'},paint:{'line-width':width,...paint}})
+   map.addLayer({id,type:'line',source:'walk',layout:{'line-cap':'round','line-join':'round'},paint:{'line-width':['interpolate',['linear'],['zoom'],10,width*.45,14,width,17,width],...paint}})
  })
  const pins=stops.map(([x,y,name,description,detail])=>{
   const el=document.createElement('button')
@@ -217,7 +225,7 @@ async function start(){
    const left=y>45||x>80?p.x>=innerWidth/2:x < -122.41804-(y-37.77751)*.2
    el.classList.toggle('left',left)
    const clash=(a,b)=>boxes.some(([l,r,t])=>Math.abs(p.y-t)<38&&r>a&&l<b)
-   const hide=!visible||map.getZoom()<8||p.x<0||p.x>innerWidth||p.y<0||p.y>innerHeight||(detail&&map.getZoom()<15.2)||clash(p.x-19,p.x+19)
+   const hide=!visible||map.getZoom()<8||p.x<0||p.x>innerWidth||p.y<0||p.y>innerHeight||(name==='Arumbakkam Metro'&&map.getZoom()<13.5)||(detail&&map.getZoom()<15.2)||clash(p.x-19,p.x+19)
    el.style.display=hide?'none':'flex'
    if(hide||p.x<0||p.x>innerWidth)continue
    let a=p.x-17-(left?w:0),b=p.x+17+(left?0:w)
@@ -258,20 +266,21 @@ async function start(){
  const names=new Set([...Object.keys(homes),'Victoria','Nanaimo',...walks.map(w=>w.city).filter(Boolean)])
  city.replaceChildren(...['San Francisco','Vancouver',...[...names].filter(n=>n!=='San Francisco'&&n!=='Vancouver').sort(),'World'].map(n=>new Option(n,n)))
 
- function visit(){
+ function visit(focus){
   if(narrow())$('story').open=false
   const name=city.value
   $('story').hidden=name!=='San Francisco'
   document.querySelectorAll('.maplibregl-popup').forEach(el=>el.querySelector('button')?.click())
   document.querySelector('aside').classList.toggle('chennai',name==='Chennai')
+  if(Array.isArray(focus)){map.fitBounds(extent(focus),{padding:padding(),maxZoom:17,duration:500});return}
   const local=walks.filter(w=>(w.city||'San Francisco')===name)
   const frame={
    Victoria:[[-123.375,48.415],[-123.357,48.427]],
    Vancouver:[[-123.157,49.272],[-123.111,49.294]],
    Chennai:[[80.204,13.060],[80.247,13.096]]
   }[name]
-  if(frame)map.fitBounds(extent([frame,...local.map(w=>w.line)]),{padding:{top:155,bottom:65,left:narrow()?34:230,right:narrow()?34:110},duration:550,maxZoom:16})
-  else if(local.length)map.fitBounds(extent(local.map(w=>w.line)),{padding:padding(),maxZoom:16,duration:500})
+  if(frame)map.fitBounds(extent([frame,...local.flatMap(walkLines)]),{padding:{top:155,bottom:65,left:narrow()?34:230,right:narrow()?34:110},duration:550,maxZoom:16})
+  else if(local.length)map.fitBounds(extent(local.flatMap(walkLines)),{padding:padding(),maxZoom:16,duration:500})
   else map.easeTo({...home[name],duration:600})
  }
  city.onchange=visit
