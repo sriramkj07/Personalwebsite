@@ -1,4 +1,4 @@
-# Where we walked
+# Where we’ve walked
 
 My wife and I want to remember places we explored together and share what we love about discovering cities on foot. The map opens in San Francisco. Show Our story only for cities with a story supplied by the authors. Keep the city picker free of neighborhood lists and area overlays. Walking every street is a playful ambition. Avoid completion targets and pressure to explore residential areas.
 
