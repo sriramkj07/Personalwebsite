@@ -11,6 +11,7 @@ createServer((req,res)=>{
  const data=req.url!=='/'
  res.writeHead(200,{'Content-Type':(data?'application/json':'text/html')+'; charset=utf-8','Cache-Control':'no-store','X-Frame-Options':'DENY'})
  res.end(data?read(site+req.url.slice(1)):read(site+'index.html')
+  .replace('</aside>','<button disabled id="journal">Manage walks</button></aside>')
   .replace('</dialog>',()=>read('panel.html')+'</dialog>')
-  .replace(" $('journal').disabled=false",()=>read('coverage.js')+'\n'+read('editor.js')+"\n $('journal').disabled=false"))
+  .replace(" if($('journal'))$('journal').disabled=false",()=>read('coverage.js')+'\n'+read('editor.js')+"\n $('journal').disabled=false"))
 }).listen(4781,'127.0.0.1',()=>console.log('Open http://'+address+'/'))

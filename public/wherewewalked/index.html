@@ -88,10 +88,18 @@ select{font:600 17px Arial;padding:4px 15px 4px 2px;border:0;background:#fff;col
 .pin:hover img,.pin:focus-visible img{scale:1.12}
 .pin img~span{left:38px}
 .pin.left img~span{left:auto;right:38px}
-aside.chennai i{background:linear-gradient(#f15a22 25%,#ffed00 25% 75%,#f15a22 75%)}
+[data-hike]{display:inline;border:0;padding:0;font:inherit;text-decoration:underline;text-decoration-color:#aaa;text-underline-offset:3px}
+#atlas{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:10}
+#atlas svg{position:absolute;inset:0;width:100%;height:100%}
+#atlas button{position:absolute;pointer-events:auto;white-space:nowrap;transform:translate(-50%,-50%);padding:7px 10px;gap:6px;font:600 12px Arial;box-shadow:0 1px 4px #0002}
+#atlas button:before{content:"";width:10px;height:10px;border-radius:50%;background:var(--inner);border:3px solid var(--outer);box-sizing:border-box}
+#atlas button:hover{background:#111;color:white}
+@media(max-width:500px){#atlas button{font-size:11px;padding:6px 7px}}
 #entries section{margin:0;padding:5px 0;border:0}
 #entries button{border:0;padding:9px 4px;margin:0;width:100%;justify-content:flex-start;text-align:left}
 #entries section+section{border-top:1px solid #eee}
+body{background:#c9dfe8}
+#map.overview{height:min(100dvh,138vw);top:max(0px,calc(50dvh - 69vw))}
 </style>
 <header><a href="/" aria-label="Home">← sriramkj.com</a><h1>Where we walked</h1>
 <nav><button id="places" aria-pressed="true" aria-label="Landmarks" title="Landmarks"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7"><path d="M2 9h20L12 3 2 9Zm3 3v6m5-6v6m4-6v6m5-6v6M2 21h20"/></svg></button><button id="reset">Recenter</button></nav></header>
@@ -99,12 +107,13 @@ aside.chennai i{background:linear-gradient(#f15a22 25%,#ffed00 25% 75%,#f15a22 7
 
 <aside><i></i><select id="city" aria-label="City"><option>San Francisco</option><option>Vancouver</option><option>World</option></select>
 <details id="story"><summary>Our story</summary><div class="story">
-<p>My wife and I have a weakness for the long way home. At this rate, we may yet walk every street in San Francisco.</p>
-<p>We keep this map for the day one of us asks, “Do you remember where we walked?”</p>
+<p>My wife and I get to know a place on foot. Sometimes it’s a few blocks along Polk Street. Sometimes it’s the climb up <button data-hike="Twin Peaks">Twin Peaks</button>, the cliffs at <button data-hike="Lands End">Lands End</button>, or the hush of the redwoods in <button data-hike="Muir Woods">Muir Woods</button>.</p>
+<p>We made this map so that, years from now, a line on a street might bring back a whole afternoon.</p>
 <div class="homes">Places we’ve called home</div>
 <div id="towns"></div>
 </div></details>
-<button disabled id="journal">Walk journal</button></aside>
+</aside>
+<div id="atlas" hidden></div>
 <dialog id="book"><button class="close" aria-label="Close journal" onclick="this.closest('dialog').close()"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 4l12 12M16 4 4 16"/></svg></button>
 <h2>Our walks</h2>
 <div id="entries"></div>
@@ -113,9 +122,38 @@ aside.chennai i{background:linear-gradient(#f15a22 25%,#ffed00 25% 75%,#f15a22 7
 <script>
 const $=id=>document.getElementById(id)
 // DataSF street centerlines, Beach to Hayes to Fillmore
-$('journal').onclick=()=>$('book').showModal()
+if($('journal'))$('journal').onclick=()=>$('book').showModal()
 $('story').open=innerWidth>940
+const teams={
+ 'San Francisco':['Golden State Warriors','#1D428A','#FFC72C'],
+ Chennai:['Chennai Super Kings','#ef5a21','#ffed00'],
+ Vancouver:['Vancouver Canucks','#00205B','#00843D'],
+ Hyderabad:['Sunrisers Hyderabad','#262525','#ff822a'],
+ Pondicherry:['Chennai Super Kings · regional pick','#ef5a21','#ffed00'],
+ Dubai:['Shabab Al Ahli','#00843d','#ed1c24'],
+ Boston:['Boston Celtics','#007A33','#fff'],
+ Pittsburgh:['Pittsburgh Steelers','#101820','#ffb612'],
+ 'Mountain View':['San Jose Sharks','#001f26','#009ca6'],
+ 'Santa Clara':['San Francisco 49ers','#AA0000','#B3995D'],
+ Victoria:['Victoria Royals','#002D72','#72B9E9'],
+ Nanaimo:['Nanaimo Clippers','#111','#ff671f']
+}
+function swatch(name){
+ const [title,outer,inner]=teams[name]||['','#222','#fff']
+ const sample=document.querySelector('aside i')
+ sample.hidden=!teams[name]
+ sample.title=title
+ sample.setAttribute('aria-label',title)
+ sample.style.background='linear-gradient('+outer+' 25%,'+inner+' 25% 75%,'+outer+' 75%)'
+}
+swatch('San Francisco')
+const hikes=[
+ [-122.5811,37.8954,'Muir Woods','Muir Woods National Monument'],
+ [-122.5053,37.7876,'Lands End','San Francisco'],
+ [-122.4477,37.7544,'Twin Peaks','San Francisco']
+]
 const stops=[
+ ...hikes,
  [-123.124664,49.271977,'David Lam Park','Vancouver'],
  [80.279476,13.039659,'Chennai Lighthouse','Marina Beach'],
  [80.28174,13.056392,'Kannagi Statue','Marina Beach',1],
@@ -159,7 +197,7 @@ const stops=[
  [-123.135,49.272,'Granville Island','Public market and waterfront workshops.']
 ]
 const narrow=()=>innerWidth<731
-const padding=()=>({top:narrow()?188:98,bottom:67,left:narrow()?42:Math.min(300,innerWidth*.3),right:narrow()?42:155})
+const padding=()=>({top:narrow()?188:98,bottom:67,left:narrow()?42:Math.min(380,innerWidth*.37),right:narrow()?42:155})
 
 let visible=true
 async function start(){
@@ -172,9 +210,10 @@ async function start(){
   for(const line of lines)for(const point of line)box.extend(point)
   return box
  }
- const bounds=extent(walks.filter(w=>(w.city||'San Francisco')==='San Francisco').flatMap(walkLines))
- function features(lines){
-  return {type:'FeatureCollection',features:lines.map(coordinates=>({type:'Feature',properties:{isChennai:coordinates[0][0]>79.9&&coordinates[0][0]<80.5&&coordinates[0][1]>12.7&&coordinates[0][1]<13.4},geometry:{type:'LineString',coordinates}}))}
+ const bounds=extent([[[-122.51,37.75],[-122.412,37.808]],...walks.filter(w=>w.name!=='Muir Woods'&&(w.city||'San Francisco')==='San Francisco').flatMap(walkLines)])
+ function features(lines,cityName){
+  const [,edge,core]=teams[cityName]||['','#222','#fff']
+  return {type:'FeatureCollection',features:lines.map(coordinates=>({type:'Feature',properties:{edge,core},geometry:{type:'LineString',coordinates}}))}
  }
  for(const walk of walks){
   const section=document.createElement('section')
@@ -192,14 +231,14 @@ async function start(){
   if(l.type==='symbol')Object.assign(l.paint,{'text-color':'#373737','text-halo-color':'white','text-halo-width':1.4})
  }
  const map=new gl.Map({container:'map',style,bounds,fitBoundsOptions:{padding:padding()},pixelRatio:Math.min(devicePixelRatio,2),maxZoom:19,attributionControl:false})
- map.addControl(new gl.AttributionControl({compact:true,customAttribution:'<a href="https://data.sfgov.org/d/3psu-pn9h">DataSF</a>'}))
+ map.addControl(new gl.AttributionControl({compact:true,customAttribution:'<a href="https://data.sfgov.org/d/gtr9-ntp6">SF Parks</a> · <a href="https://data.sfgov.org/d/3psu-pn9h">DataSF</a>'}))
  map.addControl(new gl.NavigationControl({showCompass:false}),'bottom-right')
- $('journal').disabled=true
+
  map.on('load',()=>{
-  $('journal').disabled=false
-  map.addSource('walk',{type:'geojson',lineMetrics:true,data:features(walks.flatMap(walkLines))})
-  for(const [id,width,paint] of [['halo',12,{'line-color':'white'}],['edge',9,{'line-color':['case',['get','isChennai'],'#ef5a21','#1D428A']}],['route',4.5,{'line-color':['case',['get','isChennai'],'#ffed00','#FFC72C']}]])
-   map.addLayer({id,type:'line',source:'walk',layout:{'line-cap':'round','line-join':'round'},paint:{'line-width':['interpolate',['linear'],['zoom'],10,width*.45,14,width,17,width],...paint}})
+  if($('journal'))$('journal').disabled=false
+  map.addSource('walk',{type:'geojson',lineMetrics:true,data:{type:'FeatureCollection',features:walks.flatMap(w=>features(walkLines(w),w.city||'San Francisco').features)}})
+  for(const [id,width,paint] of [['halo',12,{'line-color':'white'}],['edge',9,{'line-color':['get','edge']}],['route',4.5,{'line-color':['get','core']}]])
+   map.addLayer({id,type:'line',minzoom:7,source:'walk',layout:{'line-cap':'round','line-join':'round'},paint:{'line-width':['interpolate',['linear'],['zoom'],10,width*.2,14,width*.72,17,width],...paint}})
  })
  const pins=stops.map(([x,y,name,description,detail])=>{
   const el=document.createElement('button')
@@ -222,7 +261,7 @@ async function start(){
   const boxes=[]
   for(const {el,x,y,name,detail} of [...pins].sort((a,b)=>(a.detail||0)-(b.detail||0))){
    const p=map.project([x,y]),w=name.length*(narrow()?6:7)+10
-   const left=y>45||x>80?p.x>=innerWidth/2:x < -122.41804-(y-37.77751)*.2
+   const left=name==='Lands End'?false:y>45||x>80?p.x>=innerWidth/2:x < -122.41804-(y-37.77751)*.2
    el.classList.toggle('left',left)
    const clash=(a,b)=>boxes.some(([l,r,t])=>Math.abs(p.y-t)<38&&r>a&&l<b)
    const hide=!visible||map.getZoom()<8||p.x<0||p.x>innerWidth||p.y<0||p.y>innerHeight||(name==='Arumbakkam Metro'&&map.getZoom()<13.5)||(detail&&map.getZoom()<15.2)||clash(p.x-19,p.x+19)
@@ -247,6 +286,79 @@ async function start(){
   'Mountain View':[-122.0839,37.3895],'San Francisco':[-122.423,37.791],
   'Santa Clara':[-121.9552,37.3541],Vancouver:[-123.119,49.282]
  }
+ for(const link of document.querySelectorAll('[data-hike]')){
+  link.onclick=()=>{
+   const [x,y]=hikes.find(h=>h[2]===link.dataset.hike)
+   if(narrow())$('story').open=false
+   const hike=walks.find(w=>w.hike&&w.name===link.dataset.hike)
+   if(hike)map.fitBounds(extent(walkLines(hike)),{padding:padding(),maxZoom:16,duration:650})
+   else map.easeTo({center:[x,y],zoom:14,duration:650})
+  }
+ }
+ const atlas=$('atlas')
+ const svg=document.createElementNS('http://www.w3.org/2000/svg','svg')
+ atlas.append(svg)
+ const cities=Object.entries(homes).map(([name,coords])=>{
+  const el=document.createElement('button')
+  const [team,outer,inner]=teams[name]
+  el.textContent=name
+  el.title=team
+  el.style.setProperty('--outer',outer)
+  el.style.setProperty('--inner',inner)
+  el.onclick=()=>{city.value=name;visit()}
+  atlas.append(el)
+  const group=document.createElementNS(svg.namespaceURI,'g')
+  group.innerHTML='<path stroke="#333" stroke-width="1" fill="none"/><circle r="5" stroke="white" stroke-width="1.5" fill="'+outer+'"/>'
+  svg.append(group)
+  return {name,coords,el,group}
+ })
+ function positionHomes(){
+  atlas.hidden=!visible||map.getZoom()>=7
+  if(atlas.hidden)return
+  const used=[]
+  const w=innerWidth,h=innerHeight,top=map.getContainer().getBoundingClientRect().top
+  const clamp=(n,a,b)=>Math.max(a,Math.min(n,b))
+  const points=cities.map(c=>({...c,x:map.project(c.coords).x,y:map.project(c.coords).y+top})).sort((a,b)=>a.y-b.y)
+  for(const {name,el,group,x,y} of points){
+   const hide=x<0||x>w||y<0||y>h
+   el.hidden=hide
+   group.style.display=hide?'none':''
+   if(hide)continue
+   const r=el.offsetWidth/2+4
+   let best=Infinity,bx,by
+   for(let i=-10;i<=10;i++)for(const j of [0,1,-1,2,-2]){
+    const a=clamp(x+j*(r+17),r+3,w-r-3),b=clamp(y+i*35,innerWidth<730?145:178,h-53)
+    const overlap=used.some(([u,v,t])=>Math.abs(a-u)<r+t&&Math.abs(b-v)<34)
+    const covers=points.some(p=>Math.abs(a-p.x)<r+7&&Math.abs(b-p.y)<23)
+    const cost=Math.hypot(x-a,y-b)+(overlap?2000:0)+(covers?800:0)+(i>0?1:0)
+    if(cost<best){best=cost;bx=a;by=b}
+   }
+   if(map.getZoom()<2.5&&w<720&&h>540&&city.value==='World'){
+    const offsets={
+     Vancouver:[0,-65],'San Francisco':[0,55],'Mountain View':[0,90],'Santa Clara':[0,125],
+     Boston:[56,-60],Pittsburgh:[66,15],Dubai:[-22,-100],Hyderabad:[-18,-55],Chennai:[0,54],Pondicherry:[0,90]
+    }
+    const [dx,dy]=offsets[name]
+    bx=clamp(x+dx,r+4,w-r-4)
+    by=clamp(y+dy,130,h-55)
+   }
+   used.push([bx,by,r])
+   el.style.left=bx+'px'
+   el.style.top=by+'px'
+   group.firstChild.setAttribute('d','M'+x+' '+y+' L'+bx+' '+by)
+   group.lastChild.setAttribute('cx',x)
+   group.lastChild.setAttribute('cy',y)
+  }
+ }
+ map.on('move',positionHomes)
+ map.on('resize',positionHomes)
+ map.on('zoomend',()=>{
+  if(map.getZoom()>=7&&!map.isMoving()&&$('map').classList.contains('overview')){
+   $('map').classList.remove('overview')
+   map.resize()
+  }
+ })
+ $('places').addEventListener('click',positionHomes)
  const home={
   'San Francisco':{center:[-122.423,37.791],zoom:13.8},
   Victoria:{center:[-123.36648,48.4207],zoom:14},
@@ -264,22 +376,33 @@ async function start(){
   $('towns').append(link)
  }
  const names=new Set([...Object.keys(homes),'Victoria','Nanaimo',...walks.map(w=>w.city).filter(Boolean)])
- city.replaceChildren(...['San Francisco','Vancouver',...[...names].filter(n=>n!=='San Francisco'&&n!=='Vancouver').sort(),'World'].map(n=>new Option(n,n)))
+ city.replaceChildren(...['World','San Francisco','Vancouver',...[...names].filter(n=>n!=='San Francisco'&&n!=='Vancouver').sort()].map(n=>new Option(n,n)))
+ city.value='San Francisco'
 
  function visit(focus){
   if(narrow())$('story').open=false
   const name=city.value
   $('story').hidden=name!=='San Francisco'
   document.querySelectorAll('.maplibregl-popup').forEach(el=>el.querySelector('button')?.click())
-  document.querySelector('aside').classList.toggle('chennai',name==='Chennai')
+  swatch(name)
+  $('map').classList.toggle('overview',name==='World')
+  map.resize()
+  if(name==='World'){
+   visible=true
+   $('places').setAttribute('aria-pressed','true')
+   map.fitBounds(extent([Object.values(homes)]),{padding:{top:narrow()?50:155,left:narrow()?27:100,right:narrow()?27:100,bottom:narrow()?50:90},maxZoom:2.8,duration:650})
+   positionHomes()
+   return
+  }
   if(Array.isArray(focus)){map.fitBounds(extent(focus),{padding:padding(),maxZoom:17,duration:500});return}
-  const local=walks.filter(w=>(w.city||'San Francisco')===name)
+  const local=walks.filter(w=>w.name!=='Muir Woods'&&(w.city||'San Francisco')===name)
   const frame={
+   'San Francisco':[[-122.51,37.75],[-122.412,37.808]],
    Victoria:[[-123.375,48.415],[-123.357,48.427]],
    Vancouver:[[-123.157,49.272],[-123.111,49.294]],
    Chennai:[[80.204,13.060],[80.247,13.096]]
   }[name]
-  if(frame)map.fitBounds(extent([frame,...local.flatMap(walkLines)]),{padding:{top:155,bottom:65,left:narrow()?34:230,right:narrow()?34:110},duration:550,maxZoom:16})
+  if(frame)map.fitBounds(extent([frame,...local.flatMap(walkLines)]),{padding:{top:155,bottom:65,left:narrow()?34:name==='San Francisco'?Math.min(380,innerWidth*.37):230,right:narrow()?34:110},duration:550,maxZoom:16})
   else if(local.length)map.fitBounds(extent(local.flatMap(walkLines)),{padding:padding(),maxZoom:16,duration:500})
   else map.easeTo({...home[name],duration:600})
  }
