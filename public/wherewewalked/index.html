@@ -170,6 +170,9 @@ const hikes=[
  [-122.4477,37.7544,'Twin Peaks','San Francisco']
 ]
 const stops=[
+ [-122.405832,37.80238,'Coit Tower','Telegraph Hill'],
+ [-122.41048,37.81001,'Pier 39','Fisherman’s Wharf',1],
+ [-122.41659,37.80813,'Fisherman’s Wharf','Jefferson Street',1],
  ...hikes,
  [-123.124664,49.271977,'David Lam Park','Vancouver'],
  [80.279476,13.039659,'Chennai Lighthouse','Marina Beach'],
@@ -253,9 +256,20 @@ async function start(){
 
  map.on('load',()=>{
   if($('journal'))$('journal').disabled=false
-  map.addSource('walk',{type:'geojson',lineMetrics:true,data:{type:'FeatureCollection',features:walks.flatMap(w=>features(walkLines(w),w.city||'San Francisco').features)}})
+  map.addSource('walk',{type:'geojson',lineMetrics:true,data:{type:'FeatureCollection',features:walks.filter(w=>w.mode!=='transit').flatMap(w=>features(walkLines(w),w.city||'San Francisco').features)}})
   for(const [id,width,paint] of [['halo',12,{'line-color':'white'}],['edge',9,{'line-color':['get','edge']}],['route',4.5,{'line-color':['get','core']}]])
    map.addLayer({id,type:'line',minzoom:7,source:'walk',layout:{'line-cap':'round','line-join':'round'},paint:{'line-width':['interpolate',['linear'],['zoom'],10,width*.2,14,width*.72,17,width],...paint}})
+  // SFMTA GTFS shape and route color. Keep rides out of walking coverage.
+  const rides=walks.filter(w=>w.mode==='transit')
+  map.addSource('transit',{type:'geojson',data:{type:'FeatureCollection',features:rides.map(r=>({
+   type:'Feature',properties:{color:r.color,name:r.name},geometry:{type:'LineString',coordinates:r.line}
+  }))}})
+  for(const [id,width,paint] of [['ride-base',9,{'line-color':'white'}],['ride',6,{'line-color':['get','color'],'line-dasharray':[2.4,1.2]}]]){
+   map.addLayer({id,type:'line',source:'transit',minzoom:7,layout:{'line-cap':'round','line-join':'round'},paint:{'line-width':['interpolate',['linear'],['zoom'],10,width*.4,14,width*.9,17,width],...paint}})
+  }
+  map.on('click','ride-base',e=>new gl.Popup().setLngLat(e.lngLat).setText(e.features[0].properties.name).addTo(map))
+  map.on('mouseenter','ride-base',()=>{map.getCanvas().style.cursor='pointer'})
+  map.on('mouseleave','ride-base',()=>{map.getCanvas().style.cursor=''})
  })
  const pins=stops.map(([x,y,name,description,detail])=>{
   const el=document.createElement('button')

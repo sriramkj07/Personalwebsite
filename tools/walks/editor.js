@@ -46,7 +46,7 @@
    if($('city').value==='World'){$('result').textContent='Choose a city on the map first.';return}
    if(!name||draft.length<2){$('result').textContent='Name your walk and trace at least two points.';return}
    try{
-    if(!addsGround([draft],walks.flatMap(walkLines))){
+    if(!addsGround([draft],walks.filter(w=>w.mode!=='transit').flatMap(walkLines))){
      $('result').textContent='Already covered. No new entry needed.'
      return
     }
@@ -104,7 +104,7 @@ $('files').onchange=async e=>{
   try{
    const walk=await parse(file)
    const paths=w=>w.segments.map(seg=>seg.map(([y,x])=>[x,y]))
-   if(!addsGround(paths(walk),[...walks.flatMap(walkLines),...next.flatMap(paths)]))duplicates++
+   if(!addsGround(paths(walk),[...walks.filter(w=>w.mode!=='transit').flatMap(walkLines),...next.flatMap(paths)]))duplicates++
    else next.unshift(walk)
   }catch{failed++}
  }
