@@ -21,7 +21,8 @@ small{font:11px monospace;letter-spacing:1.3px;text-transform:uppercase}
 h2{margin:7px 0 14px;letter-spacing:-1px;font: bold 23px Arial}
 aside button{padding:7px 11px;font-size:12px}
 i{display:inline-block;width:38px;height:8px;border-radius:6px;background:linear-gradient(#1D428A 25%,#FFC72C 25% 75%,#1D428A 75%);vertical-align:middle;margin-right:8px}
-.pin{padding:0;border:0;background:transparent!important;width:32px;height:38px;filter:drop-shadow(0 2px 2px #0003)}
+.pin{padding:0;border:0;background:transparent!important;width:32px;height:38px;}
+.pin svg{overflow:visible;filter:drop-shadow(1px 0 white) drop-shadow(-1px 0 white) drop-shadow(0 1px white) drop-shadow(0 -1px white) drop-shadow(0 2px 2px #14223240)}
 .pin:hover svg,.pin:focus svg{scale:1.15}
 .pin span{position:absolute;left:34px;white-space:nowrap;color:#111;font:bold 13px Arial;text-shadow:0 0 4px white,0 0 4px white,1px 1px white,-1px -1px white}
 .pin.left span{left:auto;right:34px}
@@ -82,12 +83,6 @@ select{font:600 17px Arial;padding:4px 15px 4px 2px;border:0;background:#fff;col
 @media(min-width:731px){header h1{position:absolute;left:50%;transform:translateX(-50%)}}
 @media(max-width:730px){#places,#reset{width:34px;height:34px}.story{font-size:16px;max-width:236px}aside{max-height:calc(100dvh - 125px)}}
 
-.pin img{position:absolute;width:34px;height:34px;top:0;object-fit:contain;border-radius:50%;background:white;border:1.5px solid #1D428A}
-.pin img.csk{background:#ffed00;border-color:#f15a22;width:36px;height:36px}
-.pin img.gsw{width:44px;height:44px;top:-5px;background:radial-gradient(white 54%,transparent 55%);border:0}
-.pin:hover img,.pin:focus-visible img{scale:1.12}
-.pin img~span{left:38px}
-.pin.left img~span{left:auto;right:38px}
 [data-hike]{display:inline;border:0;padding:0;font:inherit;text-decoration:underline;text-decoration-color:#aaa;text-underline-offset:3px}
 #atlas{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:10}
 #atlas svg{position:absolute;inset:0;width:100%;height:100%}
@@ -108,6 +103,22 @@ header nav{margin-left:auto;position:relative}
 #story .story{position:absolute;right:0;top:calc(100% + 10px);width:min(310px,94vw);max-width:none;max-height:calc(100dvh - 95px);overflow:auto;margin:0;padding:12px 20px 18px;background:white;border:1px solid;border-radius:14px;box-shadow:0 5px 24px #0002}
 @media(max-width:730px){#story summary{height:34px;padding:0 11px;font-size:12px}header nav{gap:6px}}
 @media(max-width:355px){header h1{font-size:15px;letter-spacing:-.6px}}
+aside,header h1,#story summary,#tools button,#entries button,dialog input{border-radius:999px}
+aside{padding:7px 16px;display:flex;align-items:center;gap:10px;overflow:visible;box-shadow:0 3px 12px #0002}
+aside i{margin:0;width:30px;flex-shrink:0}
+#city{border-radius:999px;padding:5px 6px;font:600 16px Arial}
+#journal{margin:0;width:auto;white-space:nowrap}
+#map .maplibregl-ctrl-group{border-radius:999px;overflow:hidden;border:1px solid #202020;box-shadow:0 2px 10px #0002}
+#map .maplibregl-ctrl-group button{height:36px;width:36px;border-radius:0}
+#map .maplibregl-popup-content{border-radius:22px;padding:14px 28px 14px 18px}
+#map .maplibregl-popup-close-button{right:4px;top:4px;border-radius:50%;width:24px;height:24px}
+#story .story,dialog,#tools{border-radius:24px}
+@media(max-width:730px){
+ aside{padding:5px 12px;gap:6px}
+ #city{font-size:14px;padding:4px 2px}
+ header h1{padding:8px 11px}
+ aside:has(#journal){flex-wrap:wrap;border-radius:24px;max-width:calc(100vw - 20px)}
+}
 </style>
 <header><h1>Where we walked</h1>
 <nav><button id="places" aria-pressed="true" aria-label="landmark" title="landmark"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7"><path d="M2 9h20L12 3 2 9Zm3 3v6m5-6v6m4-6v6m5-6v6M2 21h20"/></svg></button><button id="reset" title="Recenter" aria-label="Recenter"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="7.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="2" fill="currentColor" stroke="none"/></svg></button>
@@ -164,6 +175,57 @@ function swatch(name){
  sample.style.background='linear-gradient('+outer+' 25%,'+inner+' 25% 75%,'+outer+' 75%)'
 }
 swatch('San Francisco')
+// Small landmark silhouettes with a shared palette and white map outline.
+const landmarkIcon=(()=>{
+ const ink='#30435a',stone='#ffe6ba',shade='#d79664',red='#e65a3e',gold='#ffb632',blue='#46afe2',green='#38ad79',pine='#177462',white='#fff'
+ const path=(d,fill='none',stroke=ink,width=1.2)=>`<path d="${d}" fill="${fill}" stroke="${stroke}" stroke-width="${width}"/>`
+ const dot=(x,y,r,c)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" stroke="${ink}" stroke-width="1.1"/>`
+ const box=(x,y,w,h,c)=>path(`M${x} ${y}h${w}v${h}h-${w}Z`,c)
+ const trees=path('M9 31V19M23 31V15','none',shade,4)+dot(9,18,7,green)+dot(22,13,9,pine)+dot(19,19,6,green)+path('M3 31h28',undefined,pine,3)
+ const sea=path('M2 30q4 3 8 0t8 0t8 0t8 0',undefined,blue,3)
+ const boat=path('M4 23h28l-6 6H10Z',red)+path('M16 3v18H4ZM19 8v13h12Z',white)+sea
+ const dome=box(4,19,28,12,stone)+path('M10 17Q10 7 18 6Q26 7 26 17ZM18 3V6',blue)+path('M3 19h30L18 13Z',stone)+path('M8 22v7m5-7v7m5-7v7m5-7v7m5-7v7',undefined,shade,2.5)+box(2,30,32,3,stone)
+ const school=box(4,16,28,16,shade)+path('M2 16h32L18 7ZM18 7V2h7v4h-7',red)+box(14,23,8,9,ink)+path('M9 20v6m18-6v6',undefined,white,3)+dot(18,14,3,white)
+ const cafe=path('M24 16q13-3 5 7l-6 1',stone)+path('M5 14h21q0 15-11 15T5 14Z',red)+path('M4 30h24M12 10q-4-3 0-7m6 7q-4-3 0-7',undefined,ink,2)
+ const museum=path('M3 15h30L18 5Z',stone)+box(3,29,30,3,stone)+path('M8 17v10m7-10v10m6-10v10m7-10v10',undefined,shade,4)
+ const factory=box(6,6,5,16,red)+path('M3 31V15l10 5v-6l10 6v-6l10 6v11Z',shade)+path('M8 24v3m6-3v3m7-3v3m6-3v3',undefined,white,3)
+ const icons={
+  'Bougainvillea Park':trees+[[6,16],[13,20],[22,8],[27,14],[20,18]].map(([x,y])=>dot(x,y,3,'#f65d99')).join(''),
+  'David Lam Park':trees+sea,
+  'Chetpet Eco Park':boat+dot(27,8,4,gold),
+  'Kilpauk Medical College':school+box(13,10,10,10,white)+path('M18 12v6m-3-3h6',undefined,red,2.5),
+  'Tenderloin Museum':box(6,5,24,26,shade)+box(4,4,28,3,stone)+box(4,16,28,6,red)+path('M11 10v3m7-3v3m7-3v3M17 26v5',undefined,ink,3)+path('M9 19h18',undefined,white,2),
+  'Coit Tower':path('M9 32h18l-3-4V14l2-3V5Q18 1 10 5v6l2 3v14Z',stone)+path('M20 14h4v14l3 4h-7',shade,'none')+path('M10 11h16M13 7v2m5-3v3m5-2v2M16 15v12m4-12v12',undefined,ink,1.6),
+  'Pier 39':boat,'Coal Harbour':boat,'Downtown Nanaimo':boat,
+  'Fisherman’s Wharf':path('M8 17L2 12V5l4 4 4-5v8ZM28 17l6-5V5l-4 4-4-5v8ZM8 21l-6 4m7 0-4 6m23-10 6 4m-7 0 4 6',red)+path('M6 18Q18 9 30 18Q29 33 18 29Q7 30 6 18Z',red)+dot(14,17,2,white)+dot(22,17,2,white),
+  'Muir Woods':path('M10 7L1 28h18Z',green)+path('M22 2L12 22h4l-6 8h24l-6-8h4Z',pine)+path('M10 28v4m12-7v7',undefined,shade,3),
+  'Twin Peaks':path('M2 30L12 9l12 21Z',pine)+path('M9 30L24 12l10 18Z',green)+path('M12 9V2m-3 3h6'),
+  'Lands End':path('M2 10l13 3 6 16H2Z',shade)+path('M2 10l13 3',undefined,pine,4)+path('M20 28l7-10 6 10Z',stone)+sea,
+  'Lombard Street':path('M2 32L10 4h16l8 28Z',green)+path('M18 5C-4 11 45 12 17 18S38 25 16 31',undefined,white,5)+path('M18 5C-4 11 45 12 17 18S38 25 16 31',undefined,red,2),
+  'Cable Car Museum':box(6,10,24,18,red)+box(4,6,28,4,gold)+box(9,12,18,8,stone)+path('M15 12v8m6-8v8M5 29h26M10 30v2m16-2v2',undefined,ink,2)+dot(18,25,3,gold),
+  'City Hall':dome,'Vancouver Art Gallery':dome,'Asian Art Museum':museum,'War Memorial Opera House':museum,
+  'Ghirardelli Square':box(3,18,30,13,shade)+box(6,9,13,22,red)+path('M4 9L12 2l9 7Z',pine)+dot(12,15,4,stone)+path('M12 13v2h2M10 24v4m5-4v4m8-5v5m6-5v5',undefined,ink,1.6),
+  'Painted Ladies':[red,gold,blue].map((c,i)=>`<g transform="translate(${i*10} ${i*2})">`+box(3,11,10,17,c)+path('M2 11L8 4l6 7Z',stone)+path('M6 15v3m4-3v3m-2 5v4',undefined,white,2)+'</g>').join(''),
+  'Chennai Lighthouse':path('M9 31L13 10h10l4 21Z',white)+path('M12 14h12l1 5H11ZM10 24h16l1 6H9Z',red,'none')+box(13,5,10,6,gold)+path('M10 5L18 1l8 4ZM9 11h18',red)+sea,
+  'Kannagi Statue':box(8,26,20,6,shade)+dot(17,6,4,pine)+path('M14 10L9 26h16l-5-14 10-6-2-3-10 7Z',green),
+  'Anna Nagar Tower Park':box(14,6,8,25,stone)+box(9,4,18,5,red)+path('M9 11l18 4-18 5 18 4-18 5',undefined,shade,4)+path('M5 31h26',undefined,pine,3),
+  'Anna Arch':path('M3 31V9h30v22h-5V19a4 4 0 0 0-8 0v12h-4V19a4 4 0 0 0-8 0v12ZM2 8h32',stone)+dot(18,7,4,gold),
+  'Arumbakkam Metro':box(7,5,22,22,blue)+box(10,9,16,9,white)+path('M12 27l-5 6m17-6 5 6M11 23h2m10 0h2',undefined,ink,2),
+  'Kitsilano Beach':path('M17 13L11 30M3 11Q16-9 32 18Z',red)+path('M12 13L17 5l5 10Z',white,'none')+path('M4 28h26',undefined,gold,4)+sea,
+  'Gastown Steam Clock':box(12,10,12,21,shade)+box(9,29,18,3,ink)+dot(18,12,8,stone)+path('M18 7v5l4 2M15 22v5m6-5v5M13 3l-3-2m13 2 3-2',undefined,ink,1.8),
+  'Blue Fox Cafe':cafe,'The Coriander Indian':path('M3 17h30Q28 33 18 30Q7 31 3 17Z',gold)+path('M9 14q8-12 18 0Z',green)+path('M21 11L29 3',undefined,ink,2),
+  'Swan Oyster Depot':path('M14 31Q-6 17 7 10Q9 2 18 6Q28 2 29 10Q42 17 22 31ZM18 30V9m-2 19L8 14m12 14 8-14',stone)+dot(18,25,5,white),
+  'Yaletown':factory,'Granville Island':factory,'Vancouver Public Library':box(5,7,7,24,red)+box(12,5,8,26,gold)+path('M20 10l7-2 6 21-7 2Z',blue),
+  'Robson & Richards':path('M18 4v28',undefined,ink,3)+path('M4 6h24l5 5-5 5H4Z',green)+path('M32 18H8l-5 5 5 5h24Z',blue),
+  'Anna Nagar Roundtana':dot(18,18,14,ink)+dot(18,18,8,green)+dot(18,18,3,gold),
+  'Ampa Skywalk':path('M6 11h24l3 20H3ZM12 13Q12-6 24 13',red),
+  'The Regency Ballroom':path('M12 25V8l17-4v18M12 13l17-4',undefined,ink,3)+dot(8,26,5,red)+dot(25,23,5,red)
+ }
+ return name=>{
+ const art=icons[name]||(/College|School/.test(name)?school:/Museum/.test(name)?museum:trees)
+ return '<svg aria-hidden="true" width="32" height="32" viewBox="0 0 36 36" stroke-linecap="round" stroke-linejoin="round">'+art+'</svg>'
+}
+})()
 const hikes=[
  [-122.5811,37.8954,'Muir Woods','Muir Woods National Monument'],
  [-122.5053,37.7876,'Lands End','San Francisco'],
@@ -280,15 +342,7 @@ async function start(){
   const el=document.createElement('button')
   el.className='pin'
   el.setAttribute('aria-label',name)
-  el.innerHTML='<svg width="30" height="36" viewBox="0 0 30 36"><path fill="'+(detail?'#fff':'#141414')+'" stroke="'+(detail?'#111':'#fff')+'" stroke-width="1.6" d="M15 35Q1 22 1 15a14 14 0 1 1 28 0Q29 22 15 35Z"/><circle cx="15" cy="15" r="5" fill="'+(detail?'#111':'#FFC72C')+'"/></svg><span>'+name+'</span>'
-  const team=x>80&&y<14?'csk':y<40&&x<0?'gsw':null
-  if(team){
-   const badge=new Image()
-   badge.alt=team==='csk'?'Chennai Super Kings':'Golden State Warriors'
-   badge.className=team
-   badge.onload=()=>el.querySelector('svg').replaceWith(badge)
-   badge.src=team==='csk'?'https://documents.iplt20.com/ipl/CSK/logos/Logooutline/CSKoutline.png':'https://cdn.nba.com/logos/nba/1610612744/primary/L/logo.svg'
-  }
+  el.innerHTML=landmarkIcon(name)+'<span>'+name+'</span>'
   // Leave the approach from the northeast clear of the badge and label.
   const offset=walk?[-22,39]:[0,0]
   new gl.Marker({element:el,anchor:'bottom',offset}).setLngLat([x,y]).addTo(map)
