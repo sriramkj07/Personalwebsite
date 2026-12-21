@@ -198,6 +198,12 @@ const landmarkIcon=(()=>{
  const museum=path('M3 15h30L18 5Z',stone)+box(3,29,30,3,stone)+path('M8 17v10m7-10v10m6-10v10m7-10v10',undefined,shade,4)
  const factory=box(6,6,5,16,red)+path('M3 31V15l10 5v-6l10 6v-6l10 6v11Z',shade)+path('M8 24v3m6-3v3m7-3v3m6-3v3',undefined,white,3)
  const icons={
+  'Thomas Haas':path('M3 25L9 8l21-4 3 17-21 10Z','#773e29')+path('M6 17l25-5M17 7l-5 22M24 6l-3 20',undefined,'#eaaa73',2)+path('M2 20l10 3 10-4-2 10-11 4Z',gold),
+  'Koko Monk':path('M25 16q13-3 6 7l-8 2',stone)+path('M4 14h23q0 15-11 15T4 14Z','#65c6c6')+path('M4 14q10-7 23 0-10 6-23 0Z','#713c29')+path('M4 31h24M12 8Q8 5 12 2m7 6q-4-3 0-6',undefined,ink,2),
+  'Kidsbooks':path('M2 7q8-2 16 4 8-6 16-4v20q-7-2-16 4-9-6-16-4Z',gold)+path('M18 11v20M6 13l7 2m-7 4 7 2m10-6 7-2m-7 8 7-2',undefined,ink,1.6),
+  '49th Parallel':dot(18,18,15,shade)+dot(18,16,14,'#fb9eaa')+dot(18,16,5,white)+path('M10 10l-1 3m13-5 3 2M8 19l3 3m10 2 3-1m2-8 3 2',undefined,white,2.5),
+  'Sophie’s Cosmic Cafe':cafe,
+
   // Park portraits share the city landmarks’ 36-unit canvas.
   Jasper:dot(18,18,16,'#23375e')+path('M5 17Q10 1 18 10T31 9Q28 23 18 15T5 17Z','#5fe8ae','none')+path('M5 25l8-10 6 7 5-6 7 10-12 6Z','#809cc9')+path('M10 19l3-4 4 5-4-1Z',white,'none'),
   Banff:path('M2 23L11 7l5 9 6-13 12 20Z','#749ac1')+path('M16 16l6-13 7 12-6-3-3 4-1-3Z',white)+path('M2 22Q12 19 34 22L27 32H8Z','#3ddbd1')+path('M11 25h12m-7 4h9',undefined,white,2),
@@ -259,7 +265,13 @@ const hikes=[
  [-122.5053,37.7876,'Lands End','San Francisco'],
  [-122.4477,37.7544,'Twin Peaks','San Francisco']
 ]
+const kokoMonk=[-123.169935,49.264241]
 const stops=[
+ [-123.163299,49.26415,'Thomas Haas','Chocolates and pastries · 2539 West Broadway'],
+ [...kokoMonk,'Koko Monk','Hot chocolate lounge · 2883 West Broadway'],
+ [-123.152554,49.268246,'Sophie’s Cosmic Cafe','West 4th Avenue diner'],
+ [-123.154818,49.268036,'49th Parallel','Coffee and Lucky’s Doughnuts on West 4th Avenue',1],
+ [-123.163632,49.264153,'Kidsbooks','Independent children’s bookstore on West Broadway',1],
  [-122.405832,37.80238,'Coit Tower','Telegraph Hill',0,'coit-tower'],
  [-122.41048,37.81001,'Pier 39','Fisherman’s Wharf',1],
  [-122.41659,37.80813,'Fisherman’s Wharf','Jefferson Street',1],
@@ -384,7 +396,9 @@ async function start(){
    map.fitBounds(extent([stairs]),{padding:{top:105,bottom:80,left:narrow()?62:155,right:narrow()?62:155},maxZoom:18,duration:550})
    return
   }
-  visit(walkLines(walk))
+  // Include the nearby chocolate shop in the camera bounds only.
+  const lines=walkLines(walk)
+  visit(walk.id==='kitsilano'?[...lines,[kokoMonk]]:lines)
  }
  const pins=stops.map(([x,y,name,description,detail,walkId])=>{
   const walk=walkId&&walks.find(w=>w.id===walkId)
@@ -395,7 +409,13 @@ async function start(){
   // Leave the approach from the northeast clear of the badge and label.
   const offset=walk?[-22,39]:[0,0]
   new gl.Marker({element:el,anchor:'bottom',offset}).setLngLat([x,y]).addTo(map)
-  el.onclick=walk?()=>focusWalk(walk):()=>new gl.Popup({offset:34,maxWidth:'235px'}).setLngLat([x,y]).setHTML('<b>'+name+'</b>'+description).addTo(map)
+  el.onclick=event=>{
+   event.stopPropagation()
+   $('story').open=false
+   document.querySelectorAll('.maplibregl-popup-close-button').forEach(button=>button.click())
+   if(walk)focusWalk(walk)
+   else new gl.Popup({offset:34,maxWidth:'235px'}).setLngLat([x,y]).setHTML('<b>'+name+'</b>'+description).addTo(map)
+  }
   return {el,detail,x,y,name,offset}
  })
  function layout(){
@@ -404,7 +424,7 @@ async function start(){
    const p=map.project([x,y]),w=name.length*(narrow()?6:7)+10
    p.x+=offset[0]
    p.y+=offset[1]
-   const left=name==='Coit Tower'?true:name==='Lands End'?false:y>45||x>80?p.x>=innerWidth/2:x < -122.41804-(y-37.77751)*.2
+   const left=name==='Coit Tower'||name==='Kidsbooks'?true:['Lands End','Thomas Haas','Koko Monk'].includes(name)?false:y>45||x>80?p.x>=innerWidth/2:x < -122.41804-(y-37.77751)*.2
    el.classList.toggle('left',left)
    const clash=(a,b)=>boxes.some(([l,r,t])=>Math.abs(p.y-t)<38&&r>a&&l<b)
    const hide=!visible||map.getZoom()<8||p.x<0||p.x>innerWidth||p.y<0||p.y>innerHeight||(name==='Arumbakkam Metro'&&map.getZoom()<13.5)||(detail&&map.getZoom()<15.2)||clash(p.x-19,p.x+19)

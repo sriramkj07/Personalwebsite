@@ -6,6 +6,10 @@ My wife and I want to remember places we explored together and share what we lov
 
 Keep the map full-screen, monochrome and easy to explore. Use individual walking lines. Keep separate outings separate. Nearby landmarks are suggestions, not claims of a visit. Visitors can see every published route and memory. Add cities when there is a story to tell.
 
+## Every route update
+
+Keep the focus on streets and paths walked. Omit timestamps, elevation, pace and fitness summaries. Check for nearby landmarks on every walk, including familiar local shops and places the walkers remember. Verify locations, add distinctive illustrated pins to the shared map and check them on mobile and desktop. Keep nearby places separate from the recorded path. Never extend a walk to reach a pin.
+
 ## Add a milestone
 
 1. Update your checkout of Personalwebsite from main. Run `node tools/walks/local.mjs` from the repository root. Open http://127.0.0.1:4781/ on that computer. Stop with Ctrl+C.
