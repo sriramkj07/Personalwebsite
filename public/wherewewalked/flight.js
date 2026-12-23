@@ -1,10 +1,11 @@
+import {bay,local,sights,atmosphere} from './bay.js'
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.min.js'
 import {world,dispose} from './snow.js'
 const {sin,cos,PI,atan2,hypot,max,min}=Math
 const clamp=(v,a,b)=>max(a,min(b,v))
 const $=id=>document.getElementById(id)
 const V=T.Vector3
-function phoenix(){
+export function phoenix(){
  const body=new T.Group(),wings=[],tails=[]
  const ruby=0xc32b37,orange=0xff7631,gold=0xffcb54,cream=0xfff4d9
  function oval(parent,color,x,y,z,a,b,c){
@@ -50,66 +51,56 @@ function phoenix(){
  oval(cap,0xee2435,.29,.58,.03,.34,.13,.16).rotation.z=-.4
  for(let i=0;i<16;i++)oval(cap,cream,.395*cos(i*.393),0,.395*sin(i*.393),.131,.125,.13)
  const pom=oval(cap,cream,.58,.38,.06,.2,.2,.2)
- return {body,animate(t,bank){
+ const sparks=new T.Group()
+ body.add(sparks)
+ for(let i=0;i<36;i++){
+  const star=new T.Group()
+  for(const a of [0,PI/2]){
+   const ray=new T.Mesh(new T.OctahedronGeometry(),new T.MeshBasicMaterial({color:i%3?0xfff7a9:0xffffff}))
+   ray.scale.set(.021,.155,.021);ray.rotation.z=a;star.add(ray)
+  }
+  sparks.add(star)
+ }
+ for(const s of [-1,1]){
+  oval(body,gold,.17*s,-.39,0,.083,.19,.08)
+  oval(body,gold,.17*s,-.56,-.08,.11,.055,.19)
+ }
+ return {body,animate(t,bank,fold=0){
   const cycle=t*4.8,beat=.18+.82*max(0,sin(t*1.24))
   for(const {arm,tip,s} of wings){
    arm.rotation.z=s*(.13+beat*.51*sin(cycle))
    tip.rotation.z=s*(-.12+beat*.52*sin(cycle-1.23))
    tip.rotation.x=beat*.15*cos(cycle)
   }
+  for(const {arm,tip,s} of wings){
+   arm.rotation.y=-s*fold*1.07
+   arm.rotation.z*=1-fold
+   tip.rotation.y=-s*fold*.83
+   tip.rotation.z*=1-fold
+  }
+  sparks.children.forEach((star,i)=>{
+   const age=(i*.618+t*.91)%1,{tip,s}=wings[i%2]
+   const v=new V(s*(1.85-.65*sin(i*84)**2),.08,.06+.83*sin(i*84)**2)
+   tip.updateMatrix();tip.parent.updateMatrix()
+   star.position.copy(v.applyMatrix4(tip.matrix).applyMatrix4(tip.parent.matrix))
+   star.position.z+=age*2;star.position.y+=.29*sin(i+age*6)
+   star.rotation.z=t+i;star.scale.setScalar((1-fold)*Math.sin(age*PI)**4*(.95+1.1*sin(i*5)**2))
+  })
   body.rotation.z=-bank*.58
   body.rotation.x=.05+.047*cos(cycle)
-  tails.forEach((r,i)=>{r.rotation.x=.1+.13*sin(t*3+i*.56);r.rotation.y=(i-2)*.165+.075*sin(t*2+i*.32)})
+  tails.forEach((r,i)=>{r.rotation.x=(1-fold)*(.1+.13*sin(t*3+i*.56))+fold*.17;r.rotation.y=(i-2)*.165+.075*sin(t*2+i*.32)})
   pom.position.y=.37+.09*sin(cycle-.6)
  }}
-}
-function sky(scene){
- const c=document.createElement('canvas');c.width=1536;c.height=768
- const g=c.getContext('2d'),gradient=g.createLinearGradient(0,0,0,768)
- for(const [t,col] of [[0,'#162e60'],[.13,'#625f9c'],[.26,'#f49c94'],[.33,'#ffe2b3'],[.52,'#d6c7db'],[1,'#94a8d2']])gradient.addColorStop(t,col)
- g.fillStyle=gradient;g.fillRect(0,0,c.width,c.height)
- // A painted alpine horizon behind the georeferenced streets.
- const halo=g.createRadialGradient(1120,102,12,1120,102,109)
- halo.addColorStop(0,'#fff8c899');halo.addColorStop(1,'#fff9ee00')
- g.fillStyle=halo;g.fillRect(990,0,260,235)
- g.beginPath();g.ellipse(1120,102,30,23,0,0,PI*2);g.fillStyle='#fff7d9';g.fill()
- for(let i=0;i<135;i++){
-  g.fillStyle='#fff9ecbd';g.fillRect(Math.random()*1536,Math.random()*143,i%3+1,2)
- }
- for(let i=0;i<2;i++){
-  g.beginPath();g.moveTo(0,240)
-  for(let x=0;x<=1540;x+=10){
-   const y=155+i*20+17*sin(x*.023+i)+13*sin(x*.013)+6*sin(x*.07+i)+4*cos(x*.19)
-   g.lineTo(x,y)
-  }
-  g.lineTo(1540,240);g.fillStyle=i?'#dfbac7':'#b893b9';g.fill()
- }
- scene.background=new T.CanvasTexture(c);scene.background.colorSpace=T.SRGBColorSpace
- scene.fog=new T.FogExp2(0xe4bfcd,.008)
- scene.add(new T.HemisphereLight(0xffedd4,0xd2caff,2.1))
- const sun=new T.DirectionalLight(0xffe1ae,2.2)
- sun.position.set(6,8,4);scene.add(sun)
- const snow=new T.BufferGeometry(),flakes=new Float32Array(2400)
- for(let i=0;i<flakes.length;i++)flakes[i]=Math.random()*64-32
- snow.setAttribute('position',new T.BufferAttribute(flakes,3))
- const dot=document.createElement('canvas');dot.width=dot.height=32
- const pen=dot.getContext('2d')
- pen.fillStyle='white';pen.beginPath();pen.arc(16,16,14,0,PI*2);pen.fill()
- const points=new T.Points(snow,new T.PointsMaterial({map:new T.CanvasTexture(dot),size:.14,color:0xfff8f1,transparent:true,opacity:.84,depthWrite:false}))
- scene.add(points)
- return (dt,camera)=>{
-  points.position.copy(camera.position)
-  for(let i=1;i<flakes.length;i+=3){
-   flakes[i]-=dt*(1+i%5*.33)
-   if(flakes[i]<-32)flakes[i]=32
-  }
-  snow.attributes.position.needsUpdate=true
- }
 }
 function locations({map,city,homes,parks,walks}){
  const options=[]
  const add=(name,p,yaw=0)=>options.push({name,p,yaw})
- if(map.getZoom()>=14||city==='World'&&map.getZoom()>6) add('Here on the map',map.getCenter().toArray(),map.getBearing()*PI/180)
+ if(map.getZoom()>=14||city==='World'&&map.getZoom()>6){
+  const p=map.getCenter().toArray()
+  const [x,z]=local(p)
+  const scenic=hypot(x,z)<2500||hypot(x-4900,z+800)<550
+  options.push({name:'Here on the map',p,yaw:map.getBearing()*PI/180,scenic,altitude:scenic?75:12})
+ }
  const polk=()=>add('Polk Street · SF',[-122.420715,37.790665],-.157)
  const kits=()=>add('Kitsilano · Vancouver',[-123.16424,49.26400],PI/2+.026)
  if(city==='Vancouver')kits()
@@ -117,6 +108,7 @@ function locations({map,city,homes,parks,walks}){
  else if(homes[city])add(city,homes[city])
  else if(city!=='World'&&city!=='National Parks')add(city,map.getCenter().toArray())
  else if(city==='National Parks')add('Jasper',parks.Jasper)
+ for(const [name,p,yaw,altitude] of sights)options.push({name,p,yaw,altitude,scenic:true})
  if(city!=='San Francisco')polk()
  if(city!=='Vancouver')kits()
  for(const w of walks){
@@ -132,11 +124,12 @@ export async function launch(context){
  const view=$('winter'),weather=$('weather'),destination=$('destination'),pilot=$('pilot'),pause=$('pause')
  const choices=locations(context)
  destination.replaceChildren(...choices.map(({name},i)=>new Option(name,i)))
+ if(context.requested)destination.selectedIndex=max(0,choices.findIndex(p=>p.name===context.requested))
  const renderer=new T.WebGLRenderer({antialias:devicePixelRatio<=1,powerPreference:'high-performance'})
  let quality=min(devicePixelRatio,1.45)
  renderer.setPixelRatio(quality)
- const scene=new T.Scene(),camera=new T.PerspectiveCamera(64,1,.16,1100)
- const bird=phoenix(),snow=sky(scene)
+ const scene=new T.Scene(),camera=new T.PerspectiveCamera(64,1,.13,20000)
+ const bird=phoenix(),sky=atmosphere(scene)
  scene.add(bird.body)
  const canvas=renderer.domElement
  view.prepend(canvas)
@@ -145,8 +138,7 @@ export async function launch(context){
   camera.aspect=w/h;camera.updateProjectionMatrix()
   renderer.setPixelRatio(min(quality,Math.sqrt(1900000/(w*h))))
   renderer.setSize(w,h,false)
-  scene.background.repeat.x=min(1,w/h/1.55)
-  scene.background.offset.x=(1-scene.background.repeat.x)*.77
+
   bird.body.scale.setScalar(clamp(camera.aspect*.78,.48,1))
  }
  resize()
@@ -154,15 +146,16 @@ export async function launch(context){
  on(window,'resize',()=>{resize();lastFramePaused=false})
  let highlights=[]
  let tileSession,area,route,center,loading,frame,paused=false,clock=0,last=0
- let lastFramePaused=false
+ let lastFramePaused=false,scenic=false,perched=false,fold=0,sunset=false,phase=.12,initialized=false
+ const perch=$('perch'),dusk=$('dusk')
  let x=0,z=0,y=12,yaw=0,bank=0,speed=0,alt=12,drag=null,turn=0,lift=0
  const keys=new Set()
  signal.addEventListener('abort',()=>{
   tileSession?.abort();cancelAnimationFrame(frame)
-  scene.background.dispose();dispose(scene);renderer.dispose();renderer.forceContextLoss();canvas.remove()
+  if(landscape&&area!==landscape)dispose(landscape.group)
+  dispose(scene);renderer.dispose();renderer.forceContextLoss();canvas.remove()
  },{once:true})
- const data=await fetch('https://tiles.openfreemap.org/planet',{signal}).then(r=>r.json())
- signal.throwIfAborted()
+ let data,landscape
  function setPause(value){
   paused=value
   pause.textContent=value?'▷':'❚❚'
@@ -174,9 +167,18 @@ export async function launch(context){
   loading=true
   const next=[x,z]
   try{
-   const built=await route.load(next)
+   let built
+   if(scenic)built=landscape||await bay(sky.uniforms,session.signal)
+   else{
+    if(!data)data=await fetch('https://tiles.openfreemap.org/planet',{signal}).then(r=>r.json())
+    session.signal.throwIfAborted()
+    route??=world(choices[destination.selectedIndex].p,data.tiles[0],walks,session.signal)
+    built=await route.load(next)
+   }
    if(session.signal.aborted){dispose(built.group);return}
    if(area){scene.remove(area.group);dispose(area.group)}
+   if(scenic)landscape=built
+   $('relief').hidden=!scenic&&!built.terrain
    lastFramePaused=false;area=built;scene.add(area.group);center=next
    weather.textContent='';loading=false
   }catch(e){
@@ -189,20 +191,52 @@ export async function launch(context){
  function start(){
   tileSession?.abort();tileSession=new AbortController()
   const place=choices[destination.selectedIndex]
-  route=world(place.p,data.tiles[0],walks,tileSession.signal)
-  highlights=stops.map(([lon,lat,name])=>({p:route.local([lon,lat]),name}))
-  x=z=bank=turn=lift=speed=clock=0;alt=y=12;yaw=place.yaw;drag=null;keys.clear()
-  if(area){scene.remove(area.group);dispose(area.group);area=null}
+  scenic=!!place.scenic;route=null
+  scene.fog=new T.FogExp2(0xffbfab,scenic?.00025:.006)
+  $('relief').hidden=!scenic
+  const [lon,lat]=place.p
+  const position=scenic?local:([a,b])=>[(a-lon)*111320*cos(lat*PI/180),(lat-b)*111320]
+  highlights=stops.map(([lon,lat,name])=>({p:position([lon,lat]),name}))
+  ;[x,z]=position(place.p)
+  bank=turn=lift=speed=clock=fold=0;alt=place.altitude||12;yaw=place.yaw;drag=null;keys.clear()
+  initialized=false;perched=place.name==='Golden Gate tower'
+  if(perched){
+   x=14*Math.cos(.0924)+640*Math.sin(.0924)
+   z=640*Math.cos(.0924)-14*Math.sin(.0924)
+   fold=1;y=232
+  }else y=0
+  sunset=place.name==='Pacific sunset';phase=.12
+  syncControls()
+  if(area){scene.remove(area.group);if(area!==landscape)dispose(area.group);area=null}
   $('shop').replaceChildren();$('shop').dataset.name='';weather.textContent='Lighting the streets…'
   setPause(matchMedia('(prefers-reduced-motion: reduce)').matches)
   rebuild()
   destination.blur();$('restart').blur()
  }
+ function syncControls(){
+  perch.textContent=perched?'Take off':'Land'
+  perch.setAttribute('aria-pressed',String(perched))
+  dusk.setAttribute('aria-pressed',String(sunset))
+  dusk.textContent=sunset?'☀ Daylight':'☀ Sunset'
+  pilot.textContent=perched?'Look around · Drag or use ← →':matchMedia('(pointer:coarse)').matches||innerWidth<620?'Drag to turn, climb or dive':'← → Steer  ·  ↑ ↓ Altitude  ·  Shift Boost  ·  L Land  ·  Space Pause'
+ }
+ function toggleLand(){
+  if(!area)return
+  perched=!perched
+  if(!perched)alt=scenic?32:12
+  speed=0;setPause(false);syncControls();perch.blur()
+ }
+ on(perch,'click',toggleLand)
+ on(dusk,'click',()=>{
+  sunset=!sunset;phase=.12
+  setPause(false);syncControls();dusk.blur()
+ })
  on(destination,'change',start)
  on($('restart'),'click',start)
  on(pause,'click',()=>{setPause(!paused);pause.blur()})
  on(window,'keydown',e=>{
   if(e.target===destination||e.altKey||e.metaKey||e.ctrlKey)return
+  if(e.code==='KeyL'){if(!e.repeat)toggleLand();return}
   if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyW','KeyA','KeyS','KeyD','Space','ShiftLeft','ShiftRight'].includes(e.code))return
   if(e.code==='Space'&&e.target.tagName==='BUTTON'&&e.target!==$('land'))return
   e.preventDefault()
@@ -226,41 +260,63 @@ export async function launch(context){
   const dt=min(.12,(now-last)/1000);last=now
   if(!area||paused&&lastFramePaused)return
   lastFramePaused=paused
-  if(!paused&&clock>1.2&&clock<6&&dt>.06&&quality>.72){
-   quality=max(.7,quality-.15);resize()
+  if(!paused&&clock>.35&&clock<8&&dt>.06&&quality>.61){
+   quality=max(.6,quality-.15);resize()
   }
   const step=paused?0:dt
   clock+=step
   const steer=clamp(turn+pressed('ArrowRight','KeyD')-pressed('ArrowLeft','KeyA'),-1,1)
   bank+=(steer-bank)*min(1,step*5)
   yaw+=bank*step*1.43
-  alt=clamp(alt+step*13*(lift+pressed('ArrowUp','KeyW')-pressed('ArrowDown','KeyS')),5,80)
-  speed+=((pressed('ShiftLeft','ShiftRight')?24:7)-speed)*step*2
+  if(sunset){
+   phase=min(1,phase+step/35)
+   if(!steer&&phase<.24){
+    const delta=atan2(sin(-1.4415-yaw),cos(-1.4415-yaw))
+    yaw+=delta*min(1,step*2)
+   }
+  }
+  alt=clamp(alt+step*(scenic?48:17)*(lift+pressed('ArrowUp','KeyW')-pressed('ArrowDown','KeyS')),3,scenic?850:480)
+  const boost=pressed('ShiftLeft','ShiftRight')
+  const velocity=scenic?(boost?115:19):(boost?30:7)
+  speed+=((perched?0:velocity)-speed)*step*2
   const dx=sin(yaw),dz=-cos(yaw)
-  if(hypot(x-center[0],z-center[1])<205){
+  if(scenic||hypot(x-center[0],z-center[1])<205){
    x+=step*speed*dx;z+=step*speed*dz
   }
-  if(!loading&&hypot(x-center[0],z-center[1])>123)rebuild()
-  let floor=alt
-  for(const roof of area.roofs){
-   const gap=hypot(max(0,roof.xmin-x,x-roof.xmax),max(0,roof.zmin-z,z-roof.zmax))
-   if(gap>35)continue
-   const trail=hypot(max(0,roof.xmin-x+dx*10,x-dx*10-roof.xmax),max(0,roof.zmin-z+dz*10,z-dz*10-roof.zmax))
-   floor=max(floor,roof.h-3-trail)
-   floor=max(floor,roof.h+3-max(0,gap-3)*.87)
+  if(scenic){
+   x=clamp(x,-5900,7500);z=clamp(z,-4400,4900)
+  }else if(!loading&&hypot(x-center[0],z-center[1])>123)rebuild()
+  const surface=area.surface(x,z,y)
+  const foot=.62*bird.body.scale.x
+  let target=surface+(perched?foot:alt)
+  if(!perched&&!scenic){
+   for(const roof of area.roofs){
+    const gap=hypot(max(0,roof.xmin-x,x-roof.xmax),max(0,roof.zmin-z,z-roof.zmax))
+    if(gap<15)target=max(target,(area.terrain?.(x,z)||0)+roof.h+3-gap*2)
+   }
   }
-  y=clock===0?floor:y+(floor-y)*min(1,step*6)
-  bird.body.position.set(x,y+.19*sin(clock*3),z)
+  if(!initialized){y=target;initialized=true}
+  if(scenic&&!perched&&y>175&&surface<100&&alt<125)target=max(target,y-9)
+  y=max(surface+foot,y+(target-y)*min(1,step*(perched?2:4)))
+  fold+=((perched&&y-target<1.4?1:0)-fold)*min(1,step*6)
+  bird.body.position.set(x,y+.17*sin(clock*3)*(1-fold),z)
   bird.body.rotation.order='YXZ'
   bird.body.rotation.y=-yaw
-  bird.animate(clock,bank)
-  camera.position.set(x-dx*10,y+5.3,z-dz*10)
-  camera.lookAt(x+dx*20,y-4.7,z+dz*20)
-  camera.rotateZ(-bank*.095)
+  bird.animate(clock,bank*(1-fold),fold)
+  const reach=10-fold*2.3
+  let cy=y+(scenic?3.75:5.3)-fold*(scenic?2.55:3.9)
+  for(let k=1;k<=4;k++){
+   const d=reach*k/4
+   cy=max(cy,area.surface(x-dx*d,z-dz*d,y)+1)
+  }
+  camera.position.set(x-dx*reach,cy,z-dz*reach)
+  camera.lookAt(x+dx*20,y+(scenic?-1.8:-4.7)+fold*(scenic?1.6:4.5),z+dz*20)
+  camera.rotateZ(-bank*.095*(1-fold))
+  sky.update(clock,phase);area.update(clock)
   let near=35,label=''
-  for(const {p,name} of area.shops){
+  for(const {p,name} of area.shops||[]){
    const u=p[0]-x,v=p[1]-z,d=hypot(u,v)
-   if(d<near&&u*dx+v*dz>-4&&y<40){near=d;label=name}
+   if(d<near&&u*dx+v*dz>-4&&alt<40){near=d;label=name}
   }
   for(const {p,name} of highlights){
    const u=p[0]-x,v=p[1]-z,d=hypot(u,v)
@@ -274,9 +330,9 @@ export async function launch(context){
     shop.append(caption,document.createTextNode(label))
    }
   }
-  snow(step,camera);renderer.render(scene,camera)
+  renderer.render(scene,camera)
  }
- $('flightbar').hidden=pilot.hidden=false
+ $('flightbar').hidden=pilot.hidden=$('actions').hidden=false
  pilot.textContent=matchMedia('(pointer:coarse)').matches||innerWidth<570?'Drag to turn, climb or dive':'← → Steer   ·   ↑ ↓ Altitude   ·   Shift Boost   ·   Space Pause'
  start();frame=requestAnimationFrame(draw)
 }

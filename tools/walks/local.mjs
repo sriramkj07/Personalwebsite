@@ -4,8 +4,12 @@ const read=file=>readFileSync(new URL(file,import.meta.url),'utf8')
 const site='../../public/wherewewalked/'
 const address='127.0.0.1:4781'
 createServer((req,res)=>{
- if(req.headers.host!==address||!['/','/walks.json','/flight.js','/snow.js'].includes(req.url)){
+ if(req.headers.host!==address||!['/','/walks.json','/flight.js','/snow.js','/relief.js','/streetlife.js','/bay.js','/island.json','/bay.png'].includes(req.url)){
   res.writeHead(404).end()
+  return
+ }
+ if(req.url==='/bay.png'){
+  res.writeHead(200,{'Content-Type':'image/png'}).end(readFileSync(new URL(site+'bay.png',import.meta.url)))
   return
  }
  if(req.url.endsWith('.js')){

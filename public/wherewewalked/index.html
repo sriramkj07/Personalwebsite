@@ -166,13 +166,24 @@ aside i{margin:0;width:30px;flex-shrink:0}
 #shop small{display:block;color:#ffedb8;font:bold 11px system-ui;letter-spacing:2px;margin-bottom:4px}
 @media(max-width:520px){#winter button,#winter select{font-size:12px;padding:9px 10px}#flightbar{left:8px}#flightbar select{width:min(43vw,185px)}#land{right:8px}#flightbar button{width:34px;height:36px}#pilot{font-size:12px}}
 </style>
+<style>
+#actions{position:absolute;bottom:75px;display:flex;gap:8px;left:50%;transform:translateX(-50%);white-space:nowrap}
+#winter #actions button{background:#192538e6;font-size:13px}
+#winter #actions button:hover,#winter #actions button[aria-pressed=true]{background:#91382b}
+#map .visit3d{display:block;margin-top:8px;padding:6px 13px;font-size:13px}
+@media(max-width:520px){#credits{font-size:9px}#flightbar select{max-width:39vw}#pilot{bottom:29px}#actions{bottom:68px}}
+</style>
 <button id="fly" hidden><svg aria-hidden="true" width="22" height="19" viewBox="0 0 24 20" fill="currentColor"><path d="M12 12Q8 5 0 4q1 5 6 7l-3 1q2 3 7 3l2 4 2-4q6 0 7-3l-3-1q5-2 6-7-8 1-12 8M12 0l1 3 3 1-3 1-1 3-1-3-3-1 3-1z"/></svg>Fly in 3D</button>
-<dialog id="winter" aria-label="Christmas flight">
+<dialog id="winter" aria-label="Phoenix flight">
 <button id="land">Back to map</button>
 <div id="weather" role="status"></div>
 <div id="flightbar" hidden><select id="destination" aria-label="Flight location"></select><button id="restart" aria-label="Restart flight" title="Restart">↺</button><button id="pause" aria-label="Pause flight" title="Pause">❚❚</button></div>
 <div id="shop"></div><div id="pilot" hidden></div>
-<div id="credits">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> · OpenFreeMap</div>
+<div id="actions" hidden>
+<button id="perch" title="Land or take off (L)">Land</button>
+<button id="dusk" title="Look west and watch the sunset">☀ Sunset</button>
+</div>
+<div id="credits"><span id="relief" hidden>Terrain · Mapzen / AWS · </span>© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> · OpenFreeMap</div>
 </dialog>
 <script src="https://unpkg.com/maplibre-gl@5.6.2/dist/maplibre-gl.js"></script>
 <script>
@@ -226,6 +237,9 @@ const landmarkIcon=(()=>{
  const museum=path('M3 15h30L18 5Z',stone)+box(3,29,30,3,stone)+path('M8 17v10m7-10v10m6-10v10m7-10v10',undefined,shade,4)
  const factory=box(6,6,5,16,red)+path('M3 31V15l10 5v-6l10 6v-6l10 6v11Z',shade)+path('M8 24v3m6-3v3m7-3v3m6-3v3',undefined,white,3)
  const icons={
+  'Golden Gate Bridge':path('M1 25h34M10 31V5m16 26V5M2 22L10 8q8 18 16 0l8 14',undefined,red,3)+sea,
+  'Hawk Hill':path('M2 29L14 8l9 12 6-5 6 14Z',green)+path('M5 5q4-1 8 4 3-6 8-6',undefined,ink,2)+sea,
+  'Alcatraz Island':box(6,17,24,11,stone)+box(4,14,18,4,shade)+box(25,6,5,14,white)+path('M22 6l5-5 6 5Z',red)+path('M10 21v4m5-4v4m5-4v4',undefined,ink,2)+sea,
   'Thomas Haas':path('M3 25L9 8l21-4 3 17-21 10Z','#773e29')+path('M6 17l25-5M17 7l-5 22M24 6l-3 20',undefined,'#eaaa73',2)+path('M2 20l10 3 10-4-2 10-11 4Z',gold),
   'Koko Monk':path('M25 16q13-3 6 7l-8 2',stone)+path('M4 14h23q0 15-11 15T4 14Z','#65c6c6')+path('M4 14q10-7 23 0-10 6-23 0Z','#713c29')+path('M4 31h24M12 8Q8 5 12 2m7 6q-4-3 0-6',undefined,ink,2),
   'Kidsbooks':path('M2 7q8-2 16 4 8-6 16-4v20q-7-2-16 4-9-6-16-4Z',gold)+path('M18 11v20M6 13l7 2m-7 4 7 2m10-6 7-2m-7 8 7-2',undefined,ink,1.6),
@@ -295,6 +309,9 @@ const hikes=[
 ]
 const kokoMonk=[-123.169935,49.264241]
 const stops=[
+ [-122.47853,37.81947,'Golden Gate Bridge','Golden Gate Strait'],
+ [-122.422757,37.826722,'Alcatraz Island','San Francisco Bay'],
+ [-122.498776,37.828552,'Hawk Hill','Marin Headlands'],
  [-123.163299,49.26415,'Thomas Haas','Chocolates and pastries · 2539 West Broadway'],
  [...kokoMonk,'Koko Monk','Hot chocolate lounge · 2883 West Broadway'],
  [-123.152554,49.268246,'Sophie’s Cosmic Cafe','West 4th Avenue diner'],
@@ -360,7 +377,7 @@ async function start(){
   for(const line of lines)for(const point of line)box.extend(point)
   return box
  }
- const bounds=extent([[[-122.51,37.75],[-122.412,37.808]],...walks.filter(w=>w.name!=='Muir Woods'&&(w.city||'San Francisco')==='San Francisco').flatMap(walkLines)])
+ const bounds=extent([[[-122.51,37.75],[-122.412,37.829]],...walks.filter(w=>w.name!=='Muir Woods'&&(w.city||'San Francisco')==='San Francisco').flatMap(walkLines)])
  function features(lines,cityName){
   const [,edge,core]=teams[cityName]||['','#222','#fff']
   return {type:'FeatureCollection',features:lines.map(coordinates=>({type:'Feature',properties:{edge,core},geometry:{type:'LineString',coordinates}}))}
@@ -442,7 +459,15 @@ async function start(){
    $('story').open=false
    document.querySelectorAll('.maplibregl-popup-close-button').forEach(button=>button.click())
    if(walk)focusWalk(walk)
-   else new gl.Popup({offset:34,maxWidth:'235px'}).setLngLat([x,y]).setHTML('<b>'+name+'</b>'+description).addTo(map)
+   else {
+    const popup=new gl.Popup({offset:34,maxWidth:'235px'}).setLngLat([x,y]).setHTML('<b>'+name+'</b>'+description).addTo(map)
+    if(['Golden Gate Bridge','Alcatraz Island','Hawk Hill'].includes(name)){
+     const fly=document.createElement('button')
+     fly.className='visit3d';fly.textContent='Fly here'
+     fly.onclick=()=>{popup.remove();openFlight(name)}
+     popup.getElement().querySelector('.maplibregl-popup-content').append(fly)
+    }
+   }
   }
   return {el,detail,x,y,name,offset}
  })
@@ -610,7 +635,7 @@ async function start(){
   if(Array.isArray(focus)){map.fitBounds(extent(focus),{padding:padding(),maxZoom:17,duration:500});return}
   const local=walks.filter(w=>w.name!=='Muir Woods'&&(w.city||'San Francisco')===name)
   const frame={
-   'San Francisco':[[-122.51,37.75],[-122.412,37.808]],
+   'San Francisco':[[-122.51,37.75],[-122.412,37.829]],
    Victoria:[[-123.375,48.415],[-123.357,48.427]],
    Vancouver:[[-123.157,49.272],[-123.111,49.294]],
    Chennai:[[80.204,13.060],[80.247,13.096]]
@@ -626,18 +651,19 @@ async function start(){
  $('land').onclick=()=>winter.close()
  winter.onclose=()=>{
   flight?.abort()
-  $('flightbar').hidden=$('pilot').hidden=true
+  $('actions').hidden=$('flightbar').hidden=$('pilot').hidden=true
   $('shop').replaceChildren()
  }
- $('fly').onclick=async()=>{
+ $('fly').onclick=()=>openFlight()
+ async function openFlight(requested){
   $('story').open=false
   winter.showModal()
-  $('weather').textContent='Preparing the winter sky…'
+  $('weather').textContent='Preparing the sky…'
   flight=new AbortController()
   const {signal}=flight
   try{
    const engine=await import('./flight.js')
-   if(!signal.aborted)await engine.launch({map,walks,city:city.value,homes,parks,stops,signal})
+   if(!signal.aborted)await engine.launch({map,walks,city:city.value,homes,parks,stops,requested,signal})
   }catch(e){
    if(!signal.aborted){
     console.error(e)
@@ -645,6 +671,8 @@ async function start(){
    }
   }
  }
+ const flights={'#golden-gate':'Golden Gate Bridge','#alcatraz':'Alcatraz Island','#hawk-hill':'Hawk Hill','#sunset':'Pacific sunset'}
+ if(flights[location.hash])openFlight(flights[location.hash])
  city.onchange=visit
  $('reset').onclick=visit
  const linkedWalk=walks.find(w=>w.id&&location.hash==='#'+w.id)

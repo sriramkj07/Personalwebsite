@@ -22,3 +22,11 @@ Keep the focus on streets and paths walked. Omit timestamps, elevation, pace and
 Check the entire track against the union of earlier paths in either direction. Sample every 8 meters and allow 18 meters for sidewalk and GPS variation. A cumulative 25 meters of new ground qualifies, or 90 percent of a shorter walk. This estimate may miss closely spaced paths or count GPS drift. Run `node tools/walks/test.mjs` to check the rules.
 
 Never publish an imported GPS file automatically. A private draft records the milestone immediately. Publish only a personally drawn route and memory you have reviewed. No private records, keys or authorization live on GitHub Pages.
+
+## Flight
+
+Fly in 3D loads the optional Three.js scene. L lands or takes off. Turn with the arrow keys or drag. Sunset turns west and advances a simulated sky. The Bay destinations share a bounded regional model. The other destinations stream local street scenes. Flight destinations never add walked ground.
+
+Street layouts and building outlines use © OpenStreetMap contributors via OpenFreeMap. The Alcatraz footprints in island.json are adapted from OpenStreetMap under the Open Database License (https://www.openstreetmap.org/copyright). Elevations use Mapzen Terrain Tiles on AWS (https://registry.opendata.aws/terrain-tiles/). The Bay height raster combines zoom 13 Terrarium tiles x 1307–1311, y 3163–3166, encoded as two metres per gray value with a sea-level offset of four. Street flights fall back to level ground if terrain tiles are unavailable.
+
+The bridge, lighthouse, shop façades, cars, walkers, lighting and foliage are illustrated simulations. No live imagery, people tracking or traffic feed is used.

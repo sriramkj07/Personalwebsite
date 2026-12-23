@@ -1,3 +1,6 @@
+import {elevation} from './relief.js'
+import {streetLife} from './streetlife.js'
+import {inside} from './bay.js'
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.min.js'
 import {VectorTile} from 'https://cdn.jsdelivr.net/npm/@mapbox/vector-tile@2.0.4/+esm'
 import Pbf from 'https://cdn.jsdelivr.net/npm/pbf@4.0.1/+esm'
@@ -5,7 +8,7 @@ import Pbf from 'https://cdn.jsdelivr.net/npm/pbf@4.0.1/+esm'
 const {sin,cos,PI,hypot,floor,abs,min,max}=Math
 const merc=([x,y])=>[(x+180)/360*16384,(1-Math.asinh(Math.tan(y*PI/180))/PI)*8192]
 const dist=([a,b],[x,z])=>hypot(a-x,b-z)
-const ice=0xe5efff
+const trim=0xe2c193
 const lamps=[0xff5843,0xffe783,0x5affd6,0xffb037,0xff80ab]
 function canvas(w,h,draw){
  const el=document.createElement('canvas')
@@ -35,7 +38,7 @@ function windows(){
 export function dispose(root){
  const resources=new Set()
  root.traverse(o=>{if(o.geometry)resources.add(o.geometry);if(o.material){
-  resources.add(o.material);if(o.material.map)resources.add(o.material.map)
+  for(const m of [].concat(o.material)){resources.add(m);if(m.map)resources.add(m.map)}
  }})
  for(const r of resources)r.dispose()
 }
@@ -79,7 +82,14 @@ function sign(group,name,x,z,y,angle,width){
  const board=new T.Mesh(new T.PlaneGeometry(width,width*.19),new T.MeshBasicMaterial({map:texture}))
  board.position.set(x,y,z);board.rotation.y=angle;group.add(board)
 }
-function district(features,lines,center){
+function district(features,lines,center,terrain){
+ const height=terrain||(()=>0)
+ const memo=new Map()
+ function level(x,z){
+  const key=Math.round(x*10)*10000000+Math.round(z*10)
+  if(!memo.has(key))memo.set(key,height(x,z))
+  return memo.get(key)
+ }
  const group=new T.Group(),solid=batch(group),wall=batch(group,windows())
  const {face}=solid,bulbs=[],hues=[],shops=[],walls=[],streets=[],roofs=[]
  function light(x,y,z,color){
@@ -88,9 +98,18 @@ function district(features,lines,center){
  function strip(a,b,y,r,color){
   const len=dist(a,b)
   if(len<.01)return
+  if(terrain&&len>5){
+   const mid=[(a[0]+b[0])/2,(a[1]+b[1])/2]
+   if(dist(mid,center)>len/2+500)return
+   strip(a,mid,y,r,color);strip(mid,b,y,r,color);return
+  }
   const dx=(a[1]-b[1])*r/len,dz=(b[0]-a[0])*r/len
   const side=(p,s)=>[p[0]+dx*s,y,p[1]+dz*s]
-  face(side(a,1),side(b,1),side(b,-1),side(a,-1),color)
+  const cells=terrain?Math.max(1,Math.ceil(2*r/4)):1
+  for(let lane=0;lane<cells;lane++){
+   const start=1-2*lane/cells,end=1-2*(lane+1)/cells
+   face(side(a,start),side(b,start),side(b,end),side(a,end),color)
+  }
  }
  function cone(x,z,y,r,h,col,n=7){
   const pt=i=>[x+cos(i*2*PI/n)*r,y,z+sin(i*2*PI/n)*r]
@@ -98,17 +117,16 @@ function district(features,lines,center){
  }
  function tree(x,z,h){
   if(hypot(x-center[0],z-center[1])>245)return
-  cone(x,z,.09,h*.32,.05,0x909fc3)
+  cone(x,z,.09,h*.32,.05,0x71815f)
+  cone(x,z,0,.31,h*.95,0x704632)
+  const autumn=sin(x*7+z)>.66
   for(let j=0;j<3;j++){
-   const y=.15+h*(.07+j*.22),r=h*(.29-.055*j)
-   cone(x,z,y,r,h*.52,0x165056)
-   cone(x,z,y+h*.10,r*.87,h*.44,ice)
-   for(let i=0;i<6;i++)light(x+cos(i+j)*r,y+.22,z+sin(i+j)*r,lamps[(i+j)%5])
+   const y=h*(.31+.145*j),r=h*(.39-.055*j)
+   cone(x+.16*j,z,y,r,h*.42,autumn?[0xb95739,0xf89842,0xffc15b][j]:[0x3f694f,0x6c994f,0x9eba57][j])
   }
-  light(x,h*1.07,z,0xffe174)
  }
- const ground=new T.Mesh(new T.PlaneGeometry(2000,2000),new T.MeshBasicMaterial({color:0xb9c7e1}))
- ground.rotation.x=-PI/2;ground.position.set(center[0],-.05,center[1]);group.add(ground)
+ const ground=new T.Mesh(new T.PlaneGeometry(1100,1100,140,140),new T.MeshLambertMaterial({color:0xb9b397}))
+ ground.geometry.rotateX(-PI/2);ground.geometry.translate(center[0],terrain?-.69:-.05,center[1]);group.add(ground)
  let seed=41
  function random(){seed=seed*16807%2147483647;return seed/2147483647}
  for(const {kind,props,paths} of features){
@@ -124,14 +142,14 @@ function district(features,lines,center){
    for(const line of paths)for(let i=1;i<line.length;i++){
     const a=line[i-1],b=line[i],l=dist(a,b)
     if(l<.1)continue
-    strip(a,b,.038,w+1.45,0xdce8fa)
+    strip(a,b,terrain?-.09:.038,w+1.45,0xd2bca5)
     // Give all road surfaces priority over crossing sidewalks.
-    strip(a,b,.048+w*.001,w,w<3?0x8395b0:0x536583)
+    strip(a,b,.09+w*.001,w,w<3?0x8395b0:0x536583)
     if(w<3)continue
     const ux=(b[0]-a[0])/l,uz=(b[1]-a[1])/l
     streets.push({a,b,l,ux,uz,w})
     for(let j=2;j<l-2;j+=8)
-     strip([a[0]+ux*j,a[1]+uz*j],[a[0]+ux*(j+2),a[1]+uz*(j+2)],.07,.09,0xecd7a5)
+     strip([a[0]+ux*j,a[1]+uz*j],[a[0]+ux*(j+2),a[1]+uz*(j+2)],.16,.09,0xecd7a5)
    }
    continue
   }
@@ -139,7 +157,7 @@ function district(features,lines,center){
    if(ring.length<4)continue
    if(kind!=='building'){
     const water=kind==='water'
-    solid.polygon(ring,water?.028:.012,water?0x4582a1:0x8bb4b0)
+    solid.polygon(ring,water?.028:.012,water?0x4582a1:0x91ad60)
     if(!water&&type==='wood'){
      // Deterministic interior lattice for forests, including walks far from a road.
      const xs=ring.map(p=>p[0]),zs=ring.map(p=>p[1])
@@ -160,10 +178,10 @@ function district(features,lines,center){
     continue
    }
    const hash=abs(sin(ring[0][0]*3+ring[0][1]*17))
-   const h=min(30,3+Math.sqrt(props.render_height||3+hash*19)*1.85)
+   const h=props.render_height>0?min(400,props.render_height):6+hash*10
    const color=paint[floor(hash*(paint.length-.001))]
    const close=dist(ring[0],center)<210
-   solid.polygon(ring,h+.32,ice)
+   solid.polygon(ring,h+.32,hash>.6?0xad6351:0x827373)
    let xmin=Infinity,xmax=-Infinity,zmin=Infinity,zmax=-Infinity
    for(let i=1;i<ring.length;i++){
     const a=ring[i-1],b=ring[i],l=dist(a,b)
@@ -179,18 +197,18 @@ function district(features,lines,center){
       }
      }
     }else face(at(a,0),at(b,0),at(b,h),at(a,h),color)
-    face(at(a,h),at(b,h),at(b,h+.32),at(a,h+.32),0xf6f7ff)
+    face(at(a,h),at(b,h),at(b,h+.32),at(a,h+.32),0xd5af89)
    }
    if(close&&xmax-xmin>8&&zmax-zmin>8){
     const X=(xmin+xmax)/2,Z=(zmin+zmax)/2
     for(let i=0;i<4;i++){
      const pt=(n,r,y)=>[X+cos(n*PI/2)*r,h+y,Z+sin(n*PI/2)*r]
      face(pt(i,.85,.2),pt(i+1,.85,.2),pt(i+1,.85,1.8),pt(i,.85,1.8),i%2?0x945b52:0x673d44)
-     face(pt(i,1,1.8),pt(i+1,1,1.8),pt(i+1,1,2.1),pt(i,1,2.1),ice)
+     face(pt(i,1,1.8),pt(i+1,1,1.8),pt(i+1,1,2.1),pt(i,1,2.1),trim)
     }
-    cone(X,Z,h+2.1,1,.1,ice,4)
+    cone(X,Z,h+2.1,1,.1,trim,4)
    }
-   roofs.push({xmin,xmax,zmin,zmax,h})
+   roofs.push({xmin,xmax,zmin,zmax,h,ring})
   }
  }
  for(const {a,l,ux,uz,w} of streets){
@@ -255,7 +273,8 @@ function district(features,lines,center){
  }
  for(const line of lines)for(let i=1;i<line.length;i++){
   const a=line[i-1],b=line[i]
-  strip(a,b,.13,.72,0xe47831);strip(a,b,.15,.36,0xffe793)
+  if(dist(a,center)>dist(a,b)+500)continue
+  strip(a,b,.22,.72,0xe47831);strip(a,b,.25,.36,0xffe793)
  }
  solid.finish();wall.finish()
  const geo=new T.BufferGeometry()
@@ -267,7 +286,24 @@ function district(features,lines,center){
   c.fillStyle=g;c.fillRect(0,0,64,64)
  })
  group.add(new T.Points(geo,new T.PointsMaterial({map:glow,size:1.15,transparent:true,depthWrite:false,vertexColors:true,blending:T.AdditiveBlending})))
- return {group,shops,roofs}
+ if(terrain){
+  for(const obj of group.children){
+   if(obj!==ground&&obj.geometry.type==='PlaneGeometry'){
+    obj.position.y+=level(obj.position.x,obj.position.z);continue
+   }
+   const pos=obj.geometry.attributes.position
+   for(let i=0;i<pos.count;i++)pos.setY(i,pos.getY(i)+level(pos.getX(i),pos.getZ(i)))
+   if(obj===ground)obj.geometry.computeVertexNormals()
+  }
+ }
+ const update=streetLife(group,streets,center,height)
+ function surface(x,z){
+  let height=.16
+  for(const r of roofs)if(x>=r.xmin&&x<=r.xmax&&z>=r.zmin&&z<=r.zmax&&inside(r.ring,x,z))
+   height=max(height,r.h+.32)
+  return height+level(x,z)
+ }
+ return {group,shops,roofs,update,surface,terrain}
 }
 
 // Local tangent plane in metres. Stream z14 vector tiles around the bird.
@@ -275,7 +311,7 @@ export function world(origin,template,walks,signal){
  const [ox,oz]=merc(origin),unit=40075016.69*cos(origin[1]*PI/180)/16384
  function local(p){const [x,z]=merc(p);return [(x-ox)*unit,(z-oz)*unit]}
  const lines=walks.filter(w=>w.mode!=='transit').flatMap(w=>[w.line,...w.parts||[]]).map(line=>line.map(local))
- const tiles=new Map()
+ const tiles=new Map(),getHeight=elevation(ox,oz,unit,signal)
  async function tile(x,z){
   const url=template.replace('{z}','14').replace('{x}',(x+16384)%16384).replace('{y}',z)
   const res=await fetch(url,{signal})
@@ -307,7 +343,7 @@ export function world(origin,template,walks,signal){
     requests.push(tiles.get(key))
    }
   for(const k of tiles.keys())if(!keep.has(k))tiles.delete(k)
-  const sets=await Promise.all(requests)
+  const [sets,terrain]=await Promise.all([Promise.all(requests),getHeight(center)])
   signal.throwIfAborted()
   const features=[]
   for(const set of sets)for(const item of set){
@@ -317,7 +353,7 @@ export function world(origin,template,walks,signal){
    const paths=f.loadGeometry().map(ring=>ring.map(p=>[(item.x-ox+p.x/f.extent)*unit,(item.z-oz+p.y/f.extent)*unit]))
    features.push({kind,props,paths})
   }
-  return district(features,lines,center)
+  return district(features,lines,center,terrain)
  }
  return {load,local}
 }
